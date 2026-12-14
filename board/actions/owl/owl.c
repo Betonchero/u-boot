@@ -31,17 +31,10 @@ void enable_caches(void)
 
 int get_boot_dev_num(void)
 {
-	char *s;
-	if(owl_get_boot_dev() == OWL_BOOTDEV_NAND) {
-		s = getenv("nanddev");	
-	} else if(owl_get_boot_dev() == OWL_BOOTDEV_SD2){
-		s = getenv("emmcdev");	
-	} else {		
-	    s = getenv("mmcdev");	
-	}
+	if (owl_get_boot_dev() == OWL_BOOTDEV_SD2)
+		return 1;
 
-	debug("boot dev num: %s\n", s);
-	return (int)((char)s[0] - '0');	
+	return 0;
 }
 
 #ifdef CONFIG_SYS_MMC_ENV_DEV
@@ -95,15 +88,10 @@ int board_init(void)
 int board_eth_init(bd_t *bis)
 {
 	int rc = 0;
-#if defined(CONFIG_ACTS_OWL_MAC) 
+#if defined(CONFIG_ACTS_OWL_MAC)
 	rc = owl_mac_initialize(bis);
 	if (rc)
 		printf("Error %d registering ETHERNET\n", rc);
-#endif
-#if defined(CONFIG_USB_ETHER) && !defined(CONFIG_SPL_BUILD)
-	rc = usb_eth_initialize(bis);
-	if (rc < 0)
-		printf("Error %d registering USB_ETHER\n", rc);
 #endif
 	return rc;
 }

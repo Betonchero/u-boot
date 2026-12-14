@@ -74,11 +74,15 @@ int splash_image_init(void)
 	if(owl_get_boot_mode() == BOOT_MODE_PRODUCE)
 		return 0;
 	
-	char *s = getenv("devif");
+	const char *s = getenv("devif");
 	char *spart = getenv("bootpart");
+
+	if (s == NULL)
+		s = (owl_get_boot_dev() == OWL_BOOTDEV_NAND) ? "nand" : "mmc";
+
 	dev = get_boot_dev_num();
-	part = (int)((char)spart[0] - '0');
-   
+	part = spart ? simple_strtoul(spart, NULL, 10) : 1;
+
 	dev_desc = get_dev(s, dev);
 	if (dev_desc == NULL) {
 		debug("Failed to find %s:%d\n", s, dev);

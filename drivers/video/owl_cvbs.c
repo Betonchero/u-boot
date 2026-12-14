@@ -302,7 +302,7 @@ int cvbs_read_usr_cfg_file(const char* file_name, char* buf)
 
     ifname = getenv("devif");
     if ( ifname == NULL ) {
-        ifname = "nand";
+        ifname = "mmc";
         debug("get devif fail\n");
     }
     dev = get_boot_dev_num();

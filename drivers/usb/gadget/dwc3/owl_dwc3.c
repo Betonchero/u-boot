@@ -273,7 +273,7 @@ static struct dwc3_event_buffer *dwc3_alloc_one_event_buffer(struct dwc3 *dwc,
 
 	evt->buf	= dma_alloc_coherent(dwc->dev, length,
 			&evt->dma, GFP_KERNEL);
-	printf("\n------dwc3_alloc_one_event_buffer---%p--%x-------\n",evt->buf,(u32)evt->dma);
+	debug("dwc3_alloc_one_event_buffer: buf=%p dma=%x\n", evt->buf, (u32)evt->dma);
 
 	if (!evt->buf)
 		return ERR_PTR(-ENOMEM);
@@ -466,8 +466,7 @@ void dwc3_phy_init(u8 mode, unsigned char port_num)
 	if(g_ic_type == IC_ATM7059A){
 
 		if(mode == DWC3_MODE_DEVICE) {
-			// printk(" GS705A phy init for dwc3 gadget %s\n", __TIME__ );
-			printk(" GS705A phy init for dwc3 gadget \n");
+			debug("GS705A phy init for dwc3 gadget\n");
 			val_u8 =(1<<7) |(1<<5)|(1<<4)|(2<<2)|(3<<0);//select page1
 			setphy(0xf4, val_u8, port_num);
 			val_u8 =(1<<5) |(1<<4)|(0<<3)|(1<<2)|(1<<0);//negative sample
@@ -490,8 +489,7 @@ void dwc3_phy_init(u8 mode, unsigned char port_num)
 			setphy(0xe4, val_u8, port_num);
 		}
 		else {
-			// printk(" GS705A phy init for xhci %s\n", __TIME__ );
-			printk(" GS705A phy init for xhci \n");
+			debug("GS705A phy init for xhci\n");
 			val_u8 =(1<<7) |(1<<5)|(1<<4)|(2<<2)|(3<<0);//select page1
 			setphy(0xf4, val_u8, port_num);
 			val_u8 =(1<<5) |(1<<4)|(0<<3)|(1<<2)|(1<<0);//negative sample
@@ -635,7 +633,7 @@ void owl_usb3_open_powergate(void)
 {
 	u32 tmp, i;
 
-	printf("OWL USB3: power on\n");
+	debug("OWL USB3: power on\n");
 
 	/* 
 	* 1. assert reset
@@ -657,7 +655,7 @@ void owl_usb3_open_powergate(void)
 		/* bit 13 is DS ACK */
 		mdelay(1);
 	}
-	printf("OWL USB3: wait res %d, %x\n", i, readl(SPS_PG_CTL));
+	debug("OWL USB3: wait res %d, %x\n", i, readl(SPS_PG_CTL));
 
 
 	/* 

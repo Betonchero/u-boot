@@ -65,14 +65,6 @@ config TARGET_S500
 	bool "Support S500"
 	select CPU_V7
 
-config TARGET_S500_UPGRADE
-	bool "Support S500 Upgrade"
-	select CPU_V7
-	
-config TARGET_ATM7059
-	bool "Support ATM7059 borad"
-	select CPU_V7
-
 config TARGET_INTEGRATORAP_CM720T
 	bool "Support integratorap_cm720t"
 	select CPU_ARM720T

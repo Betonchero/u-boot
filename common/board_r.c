@@ -58,7 +58,6 @@
 #ifdef CONFIG_AVR32
 #include <asm/arch/mmu.h>
 #endif
-#include <asm/arch/owl_afi.h>
 #include <asm/arch/sys_proto.h>
 
 
@@ -91,32 +90,6 @@ static int initr_secondary_cpu(void)
 	/* TODO: maybe define this for all archs? */
 	cpu_secondary_init_r();
 
-	return 0;
-}
-
-static int check_boot_flag(void)
-{
-	debug("bootmode = %d\n", owl_get_boot_mode());
-	if ( owl_get_boot_mode() != BOOT_MODE_PRODUCE ) {		
-		if(owl_get_boot_dev() == OWL_BOOTDEV_NAND) {
-			setenv("bootcmd", "run nandboot");
-			setenv("devif", "nand");
-			debug("nand boot\n");
-		} else if(owl_get_boot_dev() == OWL_BOOTDEV_SD2){
-			setenv("bootcmd", "run emmcboot");
-			setenv("devif", "mmc");
-			debug("emmc boot\n");
-		} else {
-			setenv("bootcmd", "run mmcboot");
-			setenv("devif", "mmc");	
-			debug("sd boot\n");
-		}
-	} else {
-		setenv("bootcmd", "run ramboot");
-		setenv("bootdelay", "0");
-		debug("produce boot\n");
-	}
-	
 	return 0;
 }
 
@@ -830,7 +803,6 @@ initr_serial,
 #endif
 	INIT_FUNC_WATCHDOG_RESET
 	initr_secondary_cpu,
-	check_boot_flag,
 #ifdef CONFIG_SC3
 	initr_sc3_read_eeprom,
 #endif
