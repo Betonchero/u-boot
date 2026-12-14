@@ -20,6 +20,7 @@
 #define CONFIG_SYS_TEXT_BASE		0x08000040
 #define CONFIG_SYS_LOAD_ADDR		0x08000000
 #define CONFIG_SYS_INIT_SP_ADDR		(CONFIG_SYS_LOAD_ADDR + 0x7fff0)
+#define CONFIG_SYS_BOOTM_LEN		(128 * 1024 * 1024)
 
 #define CONFIG_IDENT_STRING		"Actions-Semi"
 #define CONFIG_SYS_GENERIC_BOARD
@@ -161,15 +162,17 @@
 	"stderr=serial\0"
 
 /*
- * 32M for the kernel, 64M for the FDT, 68M for the boot script, 69M for
- * the PXE file, and the ramdisk near the top of the low-memory area.
+ * Keep the kernel below the first 128M so zImage can self-decompress at
+ * 0x8000, with 64M of decompression headroom before the load address. The
+ * kernel load area runs up to the FDT at 256M, and the ramdisk starts at
+ * 384M, above the script/FDT areas and well clear of relocated U-Boot.
  */
 #define MEM_LAYOUT_ENV_SETTINGS \
-	"kernel_addr_r=0x02000000\0" \
-	"fdt_addr_r=0x04000000\0" \
-	"scriptaddr=0x04400000\0" \
-	"pxefile_addr_r=0x04500000\0" \
-	"ramdisk_addr_r=0x10000000\0"
+	"kernel_addr_r=0x04000000\0" \
+	"fdt_addr_r=0x10000000\0" \
+	"scriptaddr=0x10400000\0" \
+	"pxefile_addr_r=0x10800000\0" \
+	"ramdisk_addr_r=0x18000000\0"
 
 #define CONFIG_EXTRA_ENV_SETTINGS \
 	CONSOLE_ENV_SETTINGS \

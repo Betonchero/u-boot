@@ -145,12 +145,25 @@
 #define DWC3_DCFG_FULLSPEED2	(1 << 0)
 #define DWC3_DCFG_LOWSPEED	(2 << 0)
 #define DWC3_DCFG_FULLSPEED1	(3 << 0)
+
+#define OWL_GUSB3PIPECTL		(0 + 0xc2c0)
+#define OWL_USB3_GCTL		(0 + 0xc110)
+#define OWL_GUCTL			(0 + 0xc12c)
+#define OWL_GBDGFIFOSPACE		(0 + 0xc160)
+#define OWL_XHCI_PORT2_STATUS	(0x0430 + 0)
+#define OWL_GUSB2CFG0		(0 + 0xc200)
+#define OWL_GSBUSCFG0		(0 + 0xc100)
+#define OWL_GSBUSCFG1		(0 + 0xc104)
 ////////////////////////////////////////////////////////////////////////////
 
 extern void dwc3_phy_init(u8 mode, unsigned char port_num);
 extern void dwc3_clk_init(void);
 extern void dwc3_clk_exit(void);
 extern void owl_usb3_open_powergate(void);
+extern void owl_xhci_ss_phy_init(void);
+extern void owl_xhci_ss_retry_mode_init(void);
+extern void owl_xhci_ss_lfps_init(void);
+extern void owl_xhci_ss_retry_mode(void);
 extern void enable_bias(void);
 extern void disable_bias(void);
 #endif /* _ASM_ARCH_XHCI_OWL_H_ */

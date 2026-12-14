@@ -61,6 +61,160 @@ struct owl_xhci {
 
 static struct owl_xhci owl;
 
+static void owl_set_reg32(u32 reg, u32 mask, u32 val)
+{
+	u32 tmp;
+
+	tmp = readl(DWC3_BASE + reg);
+	tmp &= ~mask;
+	tmp |= val & mask;
+	writel(tmp, DWC3_BASE + reg);
+}
+
+static void owl_usb3_vbus_power(int on)
+{
+	if (on) {
+		atc260x_reg_write(0x3d, atc260x_reg_read(0x3d) | (1 << 9));
+		owl_gpio_generic_direction_output(owl.vbus_gpio.chip,
+				owl.vbus_gpio.gpio, owl.vbus_gpio.flags);
+	} else {
+		owl_gpio_generic_direction_output(owl.vbus_gpio.chip,
+				owl.vbus_gpio.gpio, !owl.vbus_gpio.flags);
+		atc260x_reg_write(0x3d, atc260x_reg_read(0x3d) & ~(1 << 9));
+	}
+}
+
+static void owl_ss_phy_rx_init(void)
+{
+	owl_set_reg32(ANA03, 0x1f << 1, 0x15 << 1);
+	owl_set_reg32(ANA0B, 0x3 << 14, 0x2 << 14);
+	owl_set_reg32(ANA0B, 0x3 << 12, 0x2 << 12);
+	writel(0x9555, DWC3_BASE + ANA04);
+	writel(0x2d91, DWC3_BASE + ANA08);
+	owl_set_reg32(ANA09, 1 << 6, 0);
+	owl_set_reg32(ANA09, 0x7 << 12, 0x3 << 12);
+	writel(0xff68, DWC3_BASE + ANA0D);
+	writel(0x2020, DWC3_BASE + ANA0E);
+	writel(0xff0c, DWC3_BASE + REV2);
+	owl_set_reg32(REV3, 0x7 << 2, 0x7 << 2);
+	writel(0xd4ff, DWC3_BASE + PAGE1_REG00);
+	writel(0xaaff, DWC3_BASE + PAGE1_REG01);
+	writel(0x0051, DWC3_BASE + PAGE1_REG02);
+	writel(0xdb60, DWC3_BASE + PAGE1_REG03);
+	owl_set_reg32(ANA0B, 0xf << 5, 0x9 << 5);
+	owl_set_reg32(ANA0B, 1 << 1, 1 << 1);
+	owl_set_reg32(ANA0C, 1 << 15, 0);
+	owl_set_reg32(ANA00, 1 << 3, 0);
+	owl_set_reg32(ANA0D, 1 << 10, 0);
+	owl_set_reg32(ANA02, 1 << 15, 1 << 15);
+	owl_set_reg32(PAGE1_REG0C, 0xffff, 0);
+	owl_set_reg32(PAGE1_REG0D, 0xffff, 0xff);
+	owl_set_reg32(REV2, 0x3 << 3, 0x1 << 3);
+	owl_set_reg32(ANA0D, 0x3 << 11, 0x2 << 11);
+	owl_set_reg32(ANA0A, 1 << 5, 1 << 5);
+	owl_set_reg32(REV0, 0x1f << 11, 0x7 << 11);
+	owl_set_reg32(ANA0D, 1 << 0, 1 << 0);
+	owl_set_reg32(ANA0D, 1 << 6, 1 << 6);
+	owl_set_reg32(ANA02, 1 << 9, 1 << 9);
+	owl_set_reg32(ANA02, 0x7 << 10, 0x2 << 10);
+}
+
+static void owl_ss_phy_analog_setting(void)
+{
+	writel(0x8000, DWC3_BASE + ANA0F);
+	writel(0x6046, DWC3_BASE + ANA02);
+	writel(0x2020, DWC3_BASE + ANA0E);
+	writel(0x0000, DWC3_BASE + REV1);
+	writel(0x0013, DWC3_BASE + PAGE1_REG02);
+	writel(0x0004, DWC3_BASE + PAGE1_REG06);
+	writel(0x22ed, DWC3_BASE + PAGE1_REG07);
+	writel(0xf802, DWC3_BASE + PAGE1_REG08);
+	writel(0x3080, DWC3_BASE + PAGE1_REG09);
+	writel(0x2030, DWC3_BASE + PAGE1_REG0B);
+
+	owl_ss_phy_rx_init();
+
+	owl_set_reg32(ANA0E, (1 << 5) | (1 << 4), 1 << 5);
+	owl_set_reg32(ANA0E, 3 << 12, 2 << 12);
+	owl_set_reg32(ANA0C, 3 << 2, 0);
+	owl_set_reg32(FLD0, 1 << 15, 0);
+	owl_set_reg32(ANA08, 3 << 0, 2 << 0);
+	owl_set_reg32(PAGE1_REG06, 3 << 1, 3 << 1);
+	owl_set_reg32(ANA01, (7 << 0) | (7 << 3) | (7 << 6),
+			(1 << 0) | (1 << 3) | (4 << 6));
+}
+
+void owl_xhci_ss_phy_init(void)
+{
+	owl_ss_phy_analog_setting();
+
+	owl_set_reg32(PAGE1_REG0B, (1 << 5) | (1 << 3), 1 << 5);
+	owl_set_reg32(PAGE1_REG0A, 1 << 7, 0);
+	owl_set_reg32(ANA0D, 0xf << 2, 0x7 << 2);
+	owl_set_reg32(FLD0, 1 << 0, 1 << 0);
+	writel(0, DWC3_BASE + IER);
+	owl_set_reg32(REV3, 1 << 11, 1 << 11);
+	owl_set_reg32(ANA02, 0xf << 12, 0x6 << 12);
+	owl_set_reg32(ANA03, 0xf << 0, 0xd << 0);
+	owl_set_reg32(IER, 0xff << 8, 0xfc << 8);
+	owl_set_reg32(PAGE1_REG0B, 0xf << 0, 0x8 << 0);
+	owl_set_reg32(ANA08, 3 << 0, 3 << 0);
+	owl_set_reg32(OWL_GUCTL, 1 << 14, 1 << 14);
+	owl_set_reg32(OWL_GUCTL, 1 << 17, 1 << 17);
+	writel(0x2408, DWC3_BASE + OWL_GUSB2CFG0);
+}
+
+static void owl_ss_mac_sample_edge_init(void)
+{
+	owl_set_reg32(BACKDOOR, 1 << 22, 0);
+	owl_set_reg32(BACKDOOR, (1 << 9) | (1 << 8), 1 << 9);
+	owl_set_reg32(BACKDOOR, 1 << 9, 1 << 9);
+}
+
+static void owl_ss_try_next_mode(void)
+{
+	owl_set_reg32(OWL_GUSB3PIPECTL, 1 << 9, 0);
+	owl_set_reg32(FLD0, (1 << 8) | (1 << 15), 0);
+	owl_set_reg32(PAGE1_REG0B, 1 << 3, 0);
+}
+
+static void owl_ss_retry_phy_softreset(void)
+{
+	owl_set_reg32(OWL_GUSB3PIPECTL, 1 << 31, 1 << 31);
+	mdelay(10);
+	owl_set_reg32(OWL_GUSB3PIPECTL, 1 << 31, 0);
+}
+
+void owl_xhci_ss_retry_mode_init(void)
+{
+	owl_ss_mac_sample_edge_init();
+	owl_set_reg32(OWL_GSBUSCFG0, 0xff, 0x6);
+	owl_set_reg32(OWL_GSBUSCFG1, 0xf << 8, 0x7 << 8);
+}
+
+void owl_xhci_ss_lfps_init(void)
+{
+	owl_set_reg32(OWL_USB3_GCTL, 1 << 8, 0);
+	owl_set_reg32(OWL_GUSB3PIPECTL, 1 << 12, 1 << 12);
+	owl_set_reg32(OWL_GUSB3PIPECTL, 1 << 9, 0);
+	owl_set_reg32(OWL_USB3_GCTL, 3 << 12, 1 << 12);
+}
+
+void owl_xhci_ss_retry_mode(void)
+{
+	writel(1 << 14, DWC3_BASE + ANA0F);
+	owl_usb3_vbus_power(0);
+	owl_ss_retry_phy_softreset();
+	mdelay(5);
+	owl_ss_mac_sample_edge_init();
+	owl_ss_try_next_mode();
+	mdelay(200);
+	owl_usb3_vbus_power(1);
+	mdelay(5);
+	writel(0x200, DWC3_BASE + OWL_XHCI_PORT2_STATUS);
+	owl_set_reg32(OWL_GBDGFIFOSPACE, 0xff, 2);
+}
+
 static int owl_usb3_parse_dt(const void *blob, struct owl_xhci *owl)
 {
 	unsigned int node;
@@ -226,10 +380,9 @@ int xhci_hcd_init(int index, struct xhci_hccr **hccr, struct xhci_hcor **hcor)
 	ctx->dwc3_reg = (struct dwc3 *)((char *)(ctx->hcd) + DWC3_REG_OFFSET);
 
 	/* setup the Vbus gpio here */
-	atc260x_reg_write(0x3d, atc260x_reg_read(0x3d) | (0x1<<9));
 	debug("vbus_gpio, gpio:%d, flags:%d\n", ctx->vbus_gpio.gpio, ctx->vbus_gpio.flags);
-	owl_gpio_generic_direction_output(ctx->vbus_gpio.chip, ctx->vbus_gpio.gpio, ctx->vbus_gpio.flags);
-	
+	owl_usb3_vbus_power(1);
+
 	dwc3_clk_init();
 	owl_usb3_open_powergate();
 	
@@ -257,6 +410,5 @@ void xhci_hcd_stop(int index)
 	owl_xhci_core_exit(ctx);
 	dwc3_clk_exit();
 	debug("vbus_gpio, gpio:%d, flags:%d\n", ctx->vbus_gpio.gpio, !ctx->vbus_gpio.flags);
-	owl_gpio_generic_direction_output(ctx->vbus_gpio.chip, ctx->vbus_gpio.gpio, !ctx->vbus_gpio.flags);
-	atc260x_reg_write(0x3d, atc260x_reg_read(0x3d) & ~(0x1<<9));
+	owl_usb3_vbus_power(0);
 }

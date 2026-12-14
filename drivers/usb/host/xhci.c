@@ -154,6 +154,10 @@ static int xhci_start(struct xhci_hcor *hcor)
 	u32 temp;
 	int ret;
 
+#ifdef CONFIG_USB_XHCI_OWL
+	owl_xhci_ss_lfps_init();
+#endif
+
 	puts("Starting the controller\n");
 	temp = xhci_readl(&hcor->or_usbcmd);
 	temp |= (CMD_RUN);
@@ -168,6 +172,11 @@ static int xhci_start(struct xhci_hcor *hcor)
 		debug("Host took too long to start, "
 				"waited %u microseconds.\n",
 				XHCI_MAX_HALT_USEC);
+
+#ifdef CONFIG_USB_XHCI_OWL
+	owl_xhci_ss_retry_mode();
+#endif
+
 	return ret;
 }
 
@@ -182,11 +191,6 @@ int xhci_reset(struct xhci_hcor *hcor)
 	u32 cmd;
 	u32 state;
 	int ret;
-
-#ifdef CONFIG_USB_XHCI_OWL
-	/* added by Actions */
-	enable_bias();
-#endif
 
 	/* Halting the Host first */
 	debug("// Halt the HC\n");
@@ -222,8 +226,9 @@ int xhci_reset(struct xhci_hcor *hcor)
 
 #ifdef CONFIG_USB_XHCI_OWL
 	/* added by Actions */
-	dwc3_phy_init(1,0);
-	disable_bias();
+	dwc3_phy_init(1, 0);
+	owl_xhci_ss_phy_init();
+	owl_xhci_ss_retry_mode_init();
 #endif
 	return ret;
 }
