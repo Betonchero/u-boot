@@ -713,22 +713,6 @@ int hdmi_set_outmode(struct hdmi_video_settings *settings)
     return 0;
 }
 
-static void hdmi_enable_module(void)
-{
-    act_setl(CMU_DEVCLKEN1_HDMI, CMU_DEVCLKEN1);
-    readl(CMU_DEVCLKEN1);
-    act_setl(HDMI_CR_ENHPINT | HDMI_CR_PHPLG | HDMI_CR_HPDENABLE, HDMI_CR);
-    act_setl(HDMI_CR_HPDEBOUNCE(0xF), HDMI_CR);
-    act_setl(HDMI_CR_FIFO_FILL | HDMI_CR_PKTGB2V_ENABLE, HDMI_CR);
-}
-
-static void hdmi_disable_module(void)
-{
-    act_clearl(CMU_DEVCLKEN1_HDMI, CMU_DEVCLKEN1);
-    readl(CMU_DEVCLKEN1);
-    
-}
-
 int hdmi_enable_output(void)
 {
     act_setl(TMDS_EODR0_TMDS_ENCEN, TMDS_EODR0);
@@ -841,7 +825,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
     int audio_channel = a_general->audio_channel;
     int ASPCR = 0;
     int ACACR = 0;
-    int AUDIOCA = 0;
 
     HDMI_DRV_PRINT("[%s start]\n", __func__);
 
@@ -861,7 +844,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel2-1:FR;FL */
             ASPCR = 0x00000011;
             ACACR = 0xfac688;
-            AUDIOCA = 0x0;
             break;
 
         case 2:
@@ -870,7 +852,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 5-1: FC;*;*;FR;FL */
             ASPCR = 0x0002d713;
             ACACR = 0x4008;
-            AUDIOCA = 0x4;
             break;
 
         case 3:
@@ -879,7 +860,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 5-1: RC;FC;*;FR;FL */
             ASPCR = 0x0003df1b;
             ACACR = 0x4608;
-            AUDIOCA = 0x6;
             break;
 
         case 4:
@@ -888,7 +868,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 6-1: RR;RL;FC;*;FR;FL */
             ASPCR = 0x0003df3b;
             ACACR = 0x34608;
-            AUDIOCA = 0xa;
             break;
 
         case 5:
@@ -897,7 +876,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 6-1: RR;RL;FC;LFE;FR;FL */
             ASPCR = 0x0003df3f;
             ACACR = 0x2c688;
-            AUDIOCA = 0xB;
             break;
 
         case 6:
@@ -906,7 +884,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 7-1: RC;RR;RL;FC;LFE;FR;FL */
             ASPCR = 0x0007ff7f;
             ACACR = 0x1ac688;
-            AUDIOCA = 0xf;
             break;
 
         case 7:
@@ -915,7 +892,6 @@ void hdmi_audio_general_cfg(struct hdmi_audio_settings *a_general)
                Channel 8-1: RRC;RLC;RR;RL;FC;LFE;FR;FL */
             ASPCR = 0x0007ffff;
             ACACR = 0xfac688;
-            AUDIOCA = 0x13;
             break;
 
         default:
@@ -1486,15 +1462,6 @@ int read_usr_cfg_file(const char* file_name, char* buf)
 }
 #endif
 
-
-static int skip_atoi(char *s)
-{
-#define is_digit(c)    ((c) >= '0' && (c) <= '9')
-   int i = 0;
-   while (is_digit(*s))
-       i = i * 10 + *((s)++) - '0';
-   return i;
-}
 
 int hdmi_init(void)
 {

@@ -240,22 +240,12 @@ int edid_version_check(unsigned char *pbuf)
 
 int parse_dtd_block(struct hdmi_edid *edid, unsigned char *pbuf)
 {
-	int 	pclk,sizex,Hblanking,sizey,Vblanking,Hsync_offset,Hsync_plus,
-			Vsync_offset,Vsync_plus,H_image_size,V_image_size,H_Border,
-			V_Border,pixels_total,frame_rate;
+	int 	pclk,sizex,Hblanking,sizey,Vblanking,pixels_total,frame_rate;
     pclk 		= ( (int)pbuf[1]	<< 8) + pbuf[0];
     sizex 		= (((int)pbuf[4] 	<< 4) & 0x0f00) + pbuf[2];
     Hblanking 	= (((int)pbuf[4] 	<< 8) & 0x0f00) + pbuf[3];
     sizey 		= (((int)pbuf[7] 	<< 4) & 0x0f00) + pbuf[5];
     Vblanking 	= (((int)pbuf[7] 	<< 8) & 0x0f00) + pbuf[6];
-    Hsync_offset= (((int)pbuf[11] << 2) & 0x0300) + pbuf[8];
-    Hsync_plus 	= (((int)pbuf[11] << 4) & 0x0300) + pbuf[9];
-    Vsync_offset= (((int)pbuf[11] << 2) & 0x0030) + (pbuf[10] >> 4);
-    Vsync_plus 	= (((int)pbuf[11] << 4) & 0x0030) + (pbuf[8] & 0x0f);
-    H_image_size= (((int)pbuf[14] << 4) & 0x0f00) + pbuf[12];
-    V_image_size= (((int)pbuf[14] << 8) & 0x0f00) + pbuf[13];
-    H_Border 	=  pbuf[15];
-	V_Border 	=  pbuf[16];
 
 	pixels_total = (sizex + Hblanking) * (sizey + Vblanking);
 
