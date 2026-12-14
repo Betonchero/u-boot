@@ -259,6 +259,30 @@ static unsigned int xhci_get_ep_index(struct usb_endpoint_descriptor *desc)
 	return index;
 }
 
+static unsigned int xhci_get_endpoint_interval(struct usb_device *udev,
+					struct usb_endpoint_descriptor *desc)
+{
+	unsigned int interval = 0;
+
+	if (!usb_endpoint_xfer_int(desc) && !usb_endpoint_xfer_isoc(desc))
+		return 0;
+
+	if (desc->bInterval == 0)
+		return 0;
+
+	if (udev->speed == USB_SPEED_HIGH || udev->speed == USB_SPEED_SUPER) {
+		interval = clamp_val(desc->bInterval, 1, 16) - 1;
+	} else if (udev->speed == USB_SPEED_FULL ||
+		   udev->speed == USB_SPEED_LOW) {
+		unsigned int uframes = desc->bInterval * 8;
+
+		interval = fls(uframes) - 1;
+		interval = clamp_val(interval, 3, 10);
+	}
+
+	return interval;
+}
+
 /**
  * Issue a configure endpoint command or evaluate context command
  * and wait for it to finish.
@@ -317,10 +341,10 @@ static int xhci_set_configuration(struct usb_device *udev)
 	int cur_ep;
 	int max_ep_flag = 0;
 	int ep_index;
+	int if_idx;
 	unsigned int dir;
 	unsigned int ep_type;
 	struct xhci_ctrl *ctrl = udev->controller;
-	int num_of_ep;
 	int ep_flag = 0;
 	u64 trb_64 = 0;
 	int slot_id = udev->slot_id;
@@ -330,20 +354,20 @@ static int xhci_set_configuration(struct usb_device *udev)
 	out_ctx = virt_dev->out_ctx;
 	in_ctx = virt_dev->in_ctx;
 
-	num_of_ep = udev->config.if_desc[0].no_of_ep;
-	ifdesc = &udev->config.if_desc[0];
-
 	ctrl_ctx = xhci_get_input_control_ctx(in_ctx);
 	/* Zero the input context control */
 	ctrl_ctx->add_flags = 0;
 	ctrl_ctx->drop_flags = 0;
 
 	/* EP_FLAG gives values 1 & 4 for EP1OUT and EP2IN */
-	for (cur_ep = 0; cur_ep < num_of_ep; cur_ep++) {
-		ep_flag = xhci_get_ep_index(&ifdesc->ep_desc[cur_ep]);
-		ctrl_ctx->add_flags |= cpu_to_le32(1 << (ep_flag + 1));
-		if (max_ep_flag < ep_flag)
-			max_ep_flag = ep_flag;
+	for (if_idx = 0; if_idx < udev->config.no_of_if; if_idx++) {
+		ifdesc = &udev->config.if_desc[if_idx];
+		for (cur_ep = 0; cur_ep < ifdesc->no_of_ep; cur_ep++) {
+			ep_flag = xhci_get_ep_index(&ifdesc->ep_desc[cur_ep]);
+			ctrl_ctx->add_flags |= cpu_to_le32(1 << (ep_flag + 1));
+			if (max_ep_flag < ep_flag)
+				max_ep_flag = ep_flag;
+		}
 	}
 
 	xhci_inval_cache((uint32_t)out_ctx->bytes, out_ctx->size);
@@ -357,37 +381,63 @@ static int xhci_set_configuration(struct usb_device *udev)
 	xhci_endpoint_copy(ctrl, in_ctx, out_ctx, 0);
 
 	/* filling up ep contexts */
-	for (cur_ep = 0; cur_ep < num_of_ep; cur_ep++) {
-		struct usb_endpoint_descriptor *endpt_desc = NULL;
+	for (if_idx = 0; if_idx < udev->config.no_of_if; if_idx++) {
+		ifdesc = &udev->config.if_desc[if_idx];
+		for (cur_ep = 0; cur_ep < ifdesc->no_of_ep; cur_ep++) {
+			struct usb_endpoint_descriptor *endpt_desc = NULL;
 
-		endpt_desc = &ifdesc->ep_desc[cur_ep];
-		trb_64 = 0;
+			endpt_desc = &ifdesc->ep_desc[cur_ep];
+			trb_64 = 0;
 
-		ep_index = xhci_get_ep_index(endpt_desc);
-		ep_ctx[ep_index] = xhci_get_ep_ctx(ctrl, in_ctx, ep_index);
+			ep_index = xhci_get_ep_index(endpt_desc);
+			ep_ctx[ep_index] = xhci_get_ep_ctx(ctrl, in_ctx,
+							   ep_index);
 
-		/* Allocate the ep rings */
-		virt_dev->eps[ep_index].ring = xhci_ring_alloc(1, true);
-		if (!virt_dev->eps[ep_index].ring)
-			return -ENOMEM;
+			/* Allocate the ep rings */
+			if (!virt_dev->eps[ep_index].ring) {
+				virt_dev->eps[ep_index].ring =
+					xhci_ring_alloc(1, true);
+				if (!virt_dev->eps[ep_index].ring)
+					return -ENOMEM;
+			}
 
-		/*NOTE: ep_desc[0] actually represents EP1 and so on */
-		dir = (((endpt_desc->bEndpointAddress) & (0x80)) >> 7);
-		ep_type = (((endpt_desc->bmAttributes) & (0x3)) | (dir << 2));
-		ep_ctx[ep_index]->ep_info2 =
-			cpu_to_le32(ep_type << EP_TYPE_SHIFT);
-		ep_ctx[ep_index]->ep_info2 |=
-			cpu_to_le32(MAX_PACKET
-			(get_unaligned(&endpt_desc->wMaxPacketSize)));
+			/*NOTE: ep_desc[0] actually represents EP1 and so on */
+			dir = (((endpt_desc->bEndpointAddress) & (0x80)) >> 7);
+			ep_type = (((endpt_desc->bmAttributes) & (0x3)) |
+				   (dir << 2));
+			ep_ctx[ep_index]->ep_info =
+				cpu_to_le32(EP_INTERVAL(
+					xhci_get_endpoint_interval(udev,
+								   endpt_desc)));
+			ep_ctx[ep_index]->ep_info2 =
+				cpu_to_le32(ep_type << EP_TYPE_SHIFT);
+			ep_ctx[ep_index]->ep_info2 |=
+				cpu_to_le32(MAX_PACKET(
+					GET_MAX_PACKET(get_unaligned(
+						&endpt_desc->wMaxPacketSize))));
 
-		ep_ctx[ep_index]->ep_info2 |=
-			cpu_to_le32(((0 & MAX_BURST_MASK) << MAX_BURST_SHIFT) |
-			((3 & ERROR_COUNT_MASK) << ERROR_COUNT_SHIFT));
+			ep_ctx[ep_index]->ep_info2 |=
+				cpu_to_le32(((0 & MAX_BURST_MASK) <<
+					     MAX_BURST_SHIFT) |
+					    ((3 & ERROR_COUNT_MASK) <<
+					     ERROR_COUNT_SHIFT));
 
-		trb_64 = (uintptr_t)
+			if (usb_endpoint_xfer_int(endpt_desc) ||
+			    usb_endpoint_xfer_isoc(endpt_desc)) {
+				unsigned int max_esit =
+					GET_MAX_PACKET(get_unaligned(
+						&endpt_desc->wMaxPacketSize));
+
+				ep_ctx[ep_index]->tx_info = cpu_to_le32(
+					AVG_TRB_LENGTH_FOR_EP(max_esit) |
+					MAX_ESIT_PAYLOAD_FOR_EP(max_esit));
+			}
+
+			trb_64 = (uintptr_t)
 				virt_dev->eps[ep_index].ring->enqueue;
-		ep_ctx[ep_index]->deq = cpu_to_le64(trb_64 |
+			ep_ctx[ep_index]->deq = cpu_to_le64(trb_64 |
 				virt_dev->eps[ep_index].ring->cycle_state);
+		}
 	}
 
 	return xhci_configure_endpoints(udev, false);

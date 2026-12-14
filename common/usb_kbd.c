@@ -102,6 +102,7 @@ struct usb_kbd_pdata {
 	unsigned long	intpipe;
 	int		intpktsize;
 	int		intinterval;
+	unsigned int	ifnum;
 	struct int_queue *intq;
 
 	uint32_t	repeat_delay;
@@ -313,16 +314,16 @@ static inline void usb_kbd_poll_for_event(struct usb_device *dev)
 	struct usb_kbd_pdata *data = dev->privptr;
 
 	/* Submit a interrupt transfer request */
-	usb_submit_int_msg(dev, data->intpipe, &data->new[0], data->intpktsize,
-			   data->intinterval);
-
-	usb_kbd_irq_worker(dev);
+	if (usb_submit_int_msg(dev, data->intpipe, &data->new[0],
+			       data->intpktsize, data->intinterval) >= 0)
+		usb_kbd_irq_worker(dev);
 #elif	defined(CONFIG_SYS_USB_EVENT_POLL_VIA_CONTROL_EP)
 	struct usb_interface *iface;
 	struct usb_kbd_pdata *data = dev->privptr;
-	iface = &dev->config.if_desc[0];
-	usb_get_report(dev, iface->desc.bInterfaceNumber,
-		       1, 0, data->new, USB_KBD_BOOT_REPORT_SIZE);
+	iface = &dev->config.if_desc[data->ifnum];
+	if (usb_get_report(dev, iface->desc.bInterfaceNumber,
+			   1, 0, data->new, USB_KBD_BOOT_REPORT_SIZE) < 0)
+		return;
 	if (memcmp(data->old, data->new, USB_KBD_BOOT_REPORT_SIZE))
 		usb_kbd_irq_worker(dev);
 #elif	defined(CONFIG_SYS_USB_EVENT_POLL_VIA_INT_QUEUE)
@@ -390,8 +391,9 @@ static int usb_kbd_getc(struct stdio_dev *sdev)
 static int usb_kbd_probe(struct usb_device *dev, unsigned int ifnum)
 {
 	struct usb_interface *iface;
-	struct usb_endpoint_descriptor *ep;
+	struct usb_endpoint_descriptor *ep = NULL;
 	struct usb_kbd_pdata *data;
+	int epno;
 
 	if (dev->descriptor.bNumConfigurations != 1)
 		return 0;
@@ -407,16 +409,14 @@ static int usb_kbd_probe(struct usb_device *dev, unsigned int ifnum)
 	if (iface->desc.bInterfaceProtocol != 1)
 		return 0;
 
-	if (iface->desc.bNumEndpoints != 1)
-		return 0;
+	for (epno = 0; epno < iface->desc.bNumEndpoints; epno++) {
+		ep = &iface->ep_desc[epno];
+		if ((ep->bmAttributes & 3) == 3 &&
+		    (ep->bEndpointAddress & 0x80))
+			break;
+	}
 
-	ep = &iface->ep_desc[0];
-
-	/* Check if endpoint 1 is interrupt endpoint */
-	if (!(ep->bEndpointAddress & 0x80))
-		return 0;
-
-	if ((ep->bmAttributes & 3) != 3)
+	if (epno == iface->desc.bNumEndpoints)
 		return 0;
 
 	debug("USB KBD: found set protocol...\n");
@@ -444,6 +444,7 @@ static int usb_kbd_probe(struct usb_device *dev, unsigned int ifnum)
 	data->intpktsize = min(usb_maxpacket(dev, data->intpipe),
 			       USB_KBD_BOOT_REPORT_SIZE);
 	data->intinterval = ep->bInterval;
+	data->ifnum = ifnum;
 
 	/* We found a USB Keyboard, install it. */
 	usb_set_protocol(dev, iface->desc.bInterfaceNumber, 0);
@@ -452,20 +453,25 @@ static int usb_kbd_probe(struct usb_device *dev, unsigned int ifnum)
 	usb_set_idle(dev, iface->desc.bInterfaceNumber, REPEAT_RATE, 0);
 
 	debug("USB KBD: enable interrupt pipe...\n");
+#if defined(CONFIG_SYS_USB_EVENT_POLL_VIA_CONTROL_EP)
+	/* Poll reports through the control endpoint; no interrupt submit. */
+#else
 #ifdef CONFIG_SYS_USB_EVENT_POLL_VIA_INT_QUEUE
 	data->intq = create_int_queue(dev, data->intpipe, 1,
 				      USB_KBD_BOOT_REPORT_SIZE, data->new,
 				      data->intinterval);
-	if (!data->intq) {
+	if (!data->intq)
 #else
 	if (usb_submit_int_msg(dev, data->intpipe, data->new, data->intpktsize,
-			       data->intinterval) < 0) {
+			       data->intinterval) < 0)
 #endif
+	{
 		printf("Failed to get keyboard state from device %04x:%04x\n",
 		       dev->descriptor.idVendor, dev->descriptor.idProduct);
 		/* Abort, we don't want to use that non-functional keyboard. */
 		return 0;
 	}
+#endif
 
 	/* Success. */
 	return 1;
@@ -477,7 +483,7 @@ int drv_usb_kbd_init(void)
 	struct stdio_dev usb_kbd_dev;
 	struct usb_device *dev;
 	char *stdinname = getenv("stdin");
-	int error, i;
+	int error, i, ifnum;
 
 	/* Scan all USB Devices */
 	for (i = 0; i < USB_MAX_DEVICE; i++) {
@@ -490,7 +496,11 @@ int drv_usb_kbd_init(void)
 			continue;
 
 		/* Try probing the keyboard */
-		if (usb_kbd_probe(dev, 0) != 1)
+		for (ifnum = 0; ifnum < dev->config.no_of_if; ifnum++)
+			if (usb_kbd_probe(dev, ifnum) == 1)
+				break;
+
+		if (ifnum == dev->config.no_of_if)
 			continue;
 
 		/* Register the keyboard */

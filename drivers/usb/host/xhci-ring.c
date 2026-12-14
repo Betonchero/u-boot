@@ -535,6 +535,152 @@ static void record_transfer_result(struct usb_device *udev,
 	}
 }
 
+struct int_queue {
+	struct usb_device *udev;
+	struct xhci_ring *ring;
+	int slot_id;
+	int ep_index;
+	void *buffer;
+	int length;
+	int pending;
+};
+
+static int xhci_queue_intr(struct usb_device *udev, unsigned long pipe,
+			   void *buffer, int length, struct xhci_ring *ring)
+{
+	struct xhci_ctrl *ctrl = udev->controller;
+	struct xhci_virt_device *virt_dev = ctrl->devs[udev->slot_id];
+	struct xhci_ep_ctx *ep_ctx;
+	struct xhci_generic_trb *start_trb;
+	int ep_index = usb_pipe_ep_index(pipe);
+	int start_cycle;
+	u32 field = 0;
+	u32 trb_fields[4];
+	u64 addr = (uintptr_t)buffer;
+	int ret;
+
+	if (length > TRB_MAX_BUFF_SIZE ||
+	    (lower_32_bits(addr) & (TRB_MAX_BUFF_SIZE - 1)) + length >
+	    TRB_MAX_BUFF_SIZE)
+		return -EINVAL;
+
+	xhci_inval_cache((uint32_t)virt_dev->out_ctx->bytes,
+			 virt_dev->out_ctx->size);
+	ep_ctx = xhci_get_ep_ctx(ctrl, virt_dev->out_ctx, ep_index);
+	ret = prepare_ring(ctrl, ring,
+			   le32_to_cpu(ep_ctx->ep_info) & EP_STATE_MASK);
+	if (ret < 0)
+		return ret;
+
+	start_trb = &ring->enqueue->generic;
+	start_cycle = ring->cycle_state;
+
+	if (start_cycle == 0)
+		field |= TRB_CYCLE;
+	field |= TRB_IOC;
+	if (usb_pipein(pipe))
+		field |= TRB_ISP;
+	field |= (TRB_NORMAL << TRB_TYPE_SHIFT);
+
+	xhci_flush_cache((uint32_t)buffer, length);
+
+	trb_fields[0] = lower_32_bits(addr);
+	trb_fields[1] = upper_32_bits(addr);
+	trb_fields[2] = length & TRB_LEN_MASK;
+	trb_fields[3] = field;
+
+	queue_trb(ctrl, ring, false, trb_fields);
+	giveback_first_trb(udev, ep_index, start_cycle, start_trb);
+
+	return 0;
+}
+
+struct int_queue *create_int_queue(struct usb_device *dev, unsigned long pipe,
+	int queuesize, int elementsize, void *buffer, int interval)
+{
+	struct xhci_ctrl *ctrl = dev->controller;
+	struct xhci_virt_device *virt_dev = ctrl->devs[dev->slot_id];
+	struct int_queue *queue;
+	int ep_index = usb_pipe_ep_index(pipe);
+	int ret;
+
+	(void)interval;
+
+	if (usb_pipetype(pipe) != PIPE_INTERRUPT || queuesize != 1)
+		return NULL;
+	if (!virt_dev || !virt_dev->eps[ep_index].ring)
+		return NULL;
+	if (elementsize > usb_maxpacket(dev, pipe))
+		return NULL;
+
+	queue = malloc(sizeof(*queue));
+	if (!queue)
+		return NULL;
+
+	queue->udev = dev;
+	queue->ring = virt_dev->eps[ep_index].ring;
+	queue->slot_id = dev->slot_id;
+	queue->ep_index = ep_index;
+	queue->buffer = buffer;
+	queue->length = elementsize;
+
+	ret = xhci_queue_intr(dev, pipe, buffer, elementsize, queue->ring);
+	if (ret < 0) {
+		free(queue);
+		return NULL;
+	}
+
+	queue->pending = 1;
+	return queue;
+}
+
+void *poll_int_queue(struct usb_device *dev, struct int_queue *queue)
+{
+	struct xhci_ctrl *ctrl;
+	union xhci_trb *event;
+	trb_type type;
+	u32 field;
+
+	if (!queue || !queue->pending)
+		return NULL;
+
+	ctrl = dev->controller;
+	if (!event_ready(ctrl))
+		return NULL;
+
+	event = ctrl->event_ring->dequeue;
+	type = TRB_FIELD_TO_TYPE(le32_to_cpu(event->event_cmd.flags));
+	if (type != TRB_TRANSFER) {
+		xhci_acknowledge_event(ctrl);
+		return NULL;
+	}
+
+	field = le32_to_cpu(event->trans_event.flags);
+	if (TRB_TO_SLOT_ID(field) != queue->slot_id ||
+	    TRB_TO_EP_INDEX(field) != queue->ep_index) {
+		xhci_acknowledge_event(ctrl);
+		return NULL;
+	}
+
+	record_transfer_result(dev, event, queue->length);
+	xhci_acknowledge_event(ctrl);
+	xhci_inval_cache((uint32_t)queue->buffer, queue->length);
+	queue->pending = 0;
+
+	return queue->buffer;
+}
+
+int destroy_int_queue(struct usb_device *dev, struct int_queue *queue)
+{
+	(void)dev;
+
+	if (!queue)
+		return -EINVAL;
+
+	free(queue);
+	return 0;
+}
+
 /**** Bulk and Control transfer methods ****/
 /**
  * Queues up the BULK Request
