@@ -1,6 +1,6 @@
 ﻿/dts-v1/;
 
-/include/ "actduino.dtsi"
+/include/ "owl-s500.dtsi"
 #include <dt-bindings/input/input.h>
 
 / {
@@ -301,7 +301,7 @@ lcd0: lcd0@b02a0000 {
 		contrast = <5>;
 
 		
-		lcd_mode0:mode@1024x600p60 {
+		lcd_mode0:mode-1024x600p60 {
 			refresh = <60>;
 			xres = <1024>;
 			yres = <600>;

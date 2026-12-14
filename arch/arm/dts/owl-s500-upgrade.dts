@@ -1,6 +1,6 @@
 /dts-v1/;
 
-/include/ "actduino.dtsi"
+/include/ "owl-s500.dtsi"
 / {
 	model = "Actions GS705A board";
 	compatible = "actions,gs705a", "actions,atm7059a";

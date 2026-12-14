@@ -1,6 +1,6 @@
 ﻿/dts-v1/;
 
-/include/ "actduino.dtsi"
+/include/ "owl-s500.dtsi"
 #include <dt-bindings/input/input.h>
 
 / {
@@ -313,7 +313,7 @@
 			cmu_dsipll_clk = <0x12901>;
 		};
 		
-		dsi_mode:mode@800x1280p60 {
+		dsi_mode:mode-800x1280p60 {
 			refresh = <60>;
 			xres = <768>;
 			yres = <1024>;

@@ -1,6 +1,6 @@
 ﻿/dts-v1/;
 
-/include/ "actduino.dtsi"
+/include/ "owl-s500.dtsi"
 #include <dt-bindings/input/input.h>
 
 / {
@@ -19,7 +19,7 @@
 	
 	gpio_int {
 		initgpio_A=<23 0 0>,<25 0 0>;/*<x1,x2,x3>,x1=PIN,x2=(0=OUT,1=IN),x3=IOVAL*/
-		initgpio_B=<1 0 0>,<23 0 0>;
+		initgpio_B=<23 0 0>;
 	};
     
 	reserved {
@@ -207,7 +207,10 @@
 
 			atc260x-power{
 				compatible = "actions,atc2603c-power";
-				support_adaptor_type = <3>;      /*1: DCIN  2: USB  3:DCIN+USB*/
+				support_adaptor_type = <2>;      /*1: DCIN  2: USB  3:DCIN+USB*/
+				gauge_bus_id = <2>;      /*gauge bus id: 0~n*/
+				gauge_id = <1>;      /*0:default gauge, 1:hwgauge*/
+				boot_cap_threshold = <7>;     /*7%,the lowest capacity permitted to boot*/ 
 				support_minicharger = < 1 >;	/* 1:support minicharer  0:do not support minicharger */  
 			};
 		};
@@ -218,17 +221,7 @@
 		clock-frequency = <400000>;
 		status = "okay";
 		pinctrl-names = "default";
-		pinctrl-0 = <&i2c3_state_over_spi0>;
-		eg2801_eeprom@14 {
-			compatible ="actions,eg2801_eeprom";
-			reg = <0x14>;
-		};
-
-		eg2801_ram@55 {
-			compatible ="actions,eg2801_ram";
-			reg = <0x55>;
-		};
-		
+		pinctrl-0 = <&i2c3_state_over_spi0>;	
 		hdmi_read_edid@30 {
 			compatible = "actions,hdmi_read_edid";
 			reg = <0x30>;
@@ -269,15 +262,13 @@
 	
 	monitor {
 		compatible = "actions,atm7059tc-usbmonitor";
-		vbus_otg_en_gpios = <&gpio 37 1>;  /* GPIOB5,  0: low active; 1: high active */
+		vbus_otg_en_gpios = <&gpio 78 1>;  /* GPIOC14,  0: low active; 1: high active */
 		status = "okay";
 	};
 
 	framebuffer {
 		compatible = "actions,framebuffer";
-		def_display  = "hdmi";
-		xres=<1280>;
-		yres=<720>;
+		def_display  = "dsi";
 		bpp = <4>; 
 	};
 
@@ -287,25 +278,58 @@
 	};
 
 	dsi: dsi@b0220000 {
-		status = "disabled";
+		pinctrl-names = "default";
+		pinctrl-0 = <&dsi_state_default>;
+		dsi_power_gpios = <&gpio 126 1>;    /*GPIOD30*/
+		port_type = "dsi";	 
+		data_width = <0>;
+		videomode-0 = <&dsi_mode>;
+		hw-set = <&dsi_reg>;
+
+		dsi_reg:val{													
+			dsi_ctrl =< 0x1340>;
+			dsi_size = <0x3200000>;
+			dsi_color = <0xff0000>;
+			dsi_rgbht0 = <0x7878>;
+			dsi_rgbht1 = <0x3e8>;
+			dsi_rgbvt0 = <0x1f0c32c>;
+			dsi_rgbvt1 =<0xa>;
+			dsi_pack_cfg = <0x0>;
+			dsi_pack_header =<0xf00>;
+			dsi_vedio_cfg = <0x30c>;
+			dsi_phy_t0 = <0xa5a>;
+			dsi_phy_t1 =<0x1b12>;
+			dsi_phy_t2 = <0x2f05>;
+			dsi_phy_ctrl = <0xfc94>;
+			dsi_pin_map = <0x688>;
+			cmu_dsipll_clk = <0x12601>;
+		};
+		
+		dsi_mode:mode-800x1280p60 {
+			refresh = <60>;
+			xres = <1280>;
+			yres = <800>;
+			/*in pico second, 0.000 000 000 001s*/
+			pixclock = <15000>;
+			left_margin = <10>;
+			right_margin = <10>;
+			upper_margin = <3>;
+			lower_margin = <3>;
+			hsync_len = <30>;
+			vsync_len = <6>;
+			/*0: FB_VMODE_NONINTERLACED, 1:FB_VMODE_INTERLACED*/
+			vmode = <0>;
+		};
 	};
 
 	hdmi:hdmi@b02c0000{
 		hdcp_onoff = <0>;
 		channel_invert = <0>;
 		bit_invert = <0>;
-		bootable = <1>;
-		i2cbus = <3>; 
+		bootable = <1>; 
+		i2cbus = <3>;
 		bootrotate = <0>;   
 		default_resolution = "auto";
-	};
-	
-	cvbs:cvbs@b02b0000{  
-		default_mode = "PAL";
-		bootable = <1>; 
-		bootrotate = <0>; 
-		hotplugable = <1>;
-		status="okay";
 	};
 
 	pwm: pwm@b01b0050 {
@@ -333,25 +357,22 @@
 
 	ethernet@b0310000 {
 		compatible = "actions,owl-ethernet";
-		phy_addr = <3>;
+		phy_addr = <1>;
 		status = "okay";
-		phy-reset-gpios = <&gpio 88 1>; /* GPIOC24 */
+		phy-power-gpios = <&gpio 85 0>;
+		phy-reset-gpios = <&gpio 84 1>;
 	};
 
 	backlight {
 		/*1.pwm num; 2. period in ns; */
 		/*3.plarity, 0: high active, 1: low active*/
-		backlight_en_gpios = <&gpio 128 0>; /*GPIOE0*/ 
+		backlight_en_gpios = <&gpio 124 0>; /*GPIOD28*/ 
 		pwms = <&pwm 0 50000 1>;
 		total_steps = <1024>;
-		min_brightness = <250>;
-		max_brightness = <1000>;
-		dft_brightness = <600>;
+		min_brightness = <120>;
+		max_brightness = <450>;
+		dft_brightness = <300>;
 		delay_bf_pwm  = <200>;
 		delay_af_pwm  = <10>;	
-	};
-
-	pmu {
-		ldo_cfgs_1 = <0x7>;
 	};
 };

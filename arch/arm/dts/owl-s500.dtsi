@@ -4,6 +4,31 @@
 	compatible = "actions,atm7059a";
 	interrupt-parent = <&intc>;
 
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+		serial2 = &uart2;
+		serial3 = &uart3;
+		serial4 = &uart4;
+		serial5 = &uart5;
+		serial6 = &uart6;
+		i2c0 = &i2c0;
+		i2c1 = &i2c1;
+		i2c2 = &i2c2;
+		i2c3 = &i2c3;
+		spi0 = &spi0;
+		spi1 = &spi1;
+		spi2 = &spi2;
+		spi3 = &spi3;
+		isp0 = &isp0;
+		sdboot = &mmc0;
+		mmc0 = &mmc0;
+		mmc1 = &mmc1;
+		mmc2 = &mmc2;
+		usb0 = &usb0;
+		usb1 = &usb1;
+	};
+
 	cpus {
 		#size-cells = <0>;
 		#address-cells = <1>;
@@ -29,6 +54,14 @@
 		reg = < 0xb0021000 0x1000 >,
 		      < 0xb0020100 0x0100 >;
 	};
+
+        pmu {
+                compatible = "arm,cortex-a9-pmu";
+                interrupts = <0 4 0x04
+                              0 5 0x04
+                              0 6 0x04
+                              0 7 0x04>;
+        };
 
 	L2: cache-controller@b0022000 {
 		compatible = "arm,pl310-cache";
@@ -244,6 +277,9 @@
 
 	pinctrl@b01b0040 {
 		compatible = "actions,atm7059a-pinctrl";
+		reg = <0xb01b0040 0x10>,	/* Multiplexing Control */
+		      <0xb01b0060 0x18>,	/* PAD Control */
+		      <0xb01b0080 0xc>;	/* PAD Drive Capacity */
 	};
 
 	lcd0@b02a0000 {
@@ -262,6 +298,24 @@
 		compatible = "actions,owl-pwm-backlight";
 	};
 	
+	gpu@b0300000 {
+		compatible = "actions,atm7039c-gpu";
+		reg = <0xb0300000 0x10000>;
+		interrupts = < 0 3 0x4 >;
+	};
+	
+	vde@b0280000{
+		compatible = "actions,atm7059a-vde";
+		reg = <0xb0280000 0x108>;
+		interrupts = < 0 50 0x4 >;
+	};
+    
+	vce@b0288000{
+		compatible = "actions,atm7059a-vce";
+		reg = <0xb0288000 0x94>;
+		interrupts = < 0 49 0x4 >;
+	};
+  
 	hdmi@b02c0000{
 		compatible = "actions,atm7059a-hdmi";
 		reg = <0xb02c0000 0x160>;
@@ -278,8 +332,6 @@
 	};
 	
 	nand@b0210000 {
-		#address-cells = <1>;
-		#size-cells = <1>;
 		compatible = "actions,atm7059a-nand";
 		reg = <0xB0210000 0xb4>, <0xB0160000 0xfc>, <0xB01B0000 0x90>, <0xB0260000 0xd00>;
 		interrupts = < 0 41 0x4 >;
@@ -291,6 +343,12 @@
 		interrupts = < 0 57 0x4 >, < 0 58 0x4 >, < 0 59 0x4 >, < 0 60 0x4 >;
 	};
 
+	thermal@b01b00e8 {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		compatible = "actions,atm7059a-thermal";
+		reg = <0xb01b00e8 0x8>;
+	};		
 	pmu {
 		compatible = "actions,atm7059tc-pmu";
 		bus_id = <0>;
@@ -311,8 +369,12 @@
 		ldo_cfgs_7 = <0x3>;
 		ldo_cfgs_8 = <0>;
 		ldo_cfgs_9 = <0>;
+		ldo_cfgs_9 = <0>;
 		ldo_cfgs_10 = <0>;
 		ldo_cfgs_11 = <0>;
+		//sgpio_out_en = <0>;
+		//sgpio_in_en = <0>;
+		//sgpio_out = <0>;
 		pwm_config_0_pwm_val = <0>;
 		pwm_config_0_shift = <0>;
 		pwm_config_0_mask = <0>;

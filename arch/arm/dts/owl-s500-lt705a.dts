@@ -1,10 +1,30 @@
 ﻿/dts-v1/;
 
-/include/ "s500.dtsi"
+/include/ "owl-s500.dtsi"
 
 / {
 	model = "Actions GS705A board";
 	compatible = "actions,gs705a", "actions,atm7059a";
+
+	aliases {
+		dcdc1 = &dcdc1;
+		dcdc2 = &dcdc2;
+		dcdc3 = &dcdc3;
+		dcdc4 = &dcdc4;
+		ldo1 = &ldo1;
+		ldo2 = &ldo2;
+		ldo3 = &ldo3;
+		ldo4 = &ldo4;
+		ldo5 = &ldo5;
+		ldo6 = &ldo6;
+		ldo7 = &ldo7;
+		ldo8 = &ldo8;
+		ldo9 = &ldo9;
+		ldo10 = &ldo10;
+		ldo11 = &ldo11;
+		switch1 = &switch1;
+		switch2 = &switch2;
+	};
 
 	/*default*/
 	chosen {
@@ -824,6 +844,7 @@
 
 		mpu6515@68{
 			compatible = "owl-gyrosensor";
+			reg = <0x68>;
 			interrupt-parent = <&sirq>;
 			interrupts =< 1 0x4 >; /*SIRQ1*/
 			i2c_adapter_id = <2>;
@@ -869,7 +890,7 @@
 		status = "disabled";
 	};
 	
-	gl5203-audio-i2s{
+	gl5203-audio-i2s@b0100000{
 		#address-cells = <1>;
 		#size-cells = <1>; 
 		compatible = "actions,owl-audio-i2s";
@@ -922,14 +943,6 @@
 			reg = <0>;
 		};
 	};
-		phy1 {
-		compatible = "SR8201G,sr8201g";
-		reg = <0>;
-					/* SIRQ0 */
-		interrupt-parent = <&sirq>;
-		interrupts = < 0 0x4 >;
-		};
-	
 
 	mmc@b0230000 {
 		pinctrl-names = "default","share_uart2_5";
@@ -969,7 +982,7 @@
 		status = "okay";
 	};
 	
-	usb@b02b8000 {
+	usb-vbus {
 		vbus-src = "gpio";  /* only: "gpio", "regulator", or "none" */
 
 		//gpios = <&gpio 23 0>; /* GPIOA19, 0: high, 1: low only when vbus-src is "gpio" */ /*M3305 Not use*/
@@ -1119,7 +1132,7 @@
 
 		};
 		
-		dsi_mode:mode@800x1280p60 {
+		dsi_mode:mode-800x1280p60 {
 			refresh = <60>;
 			xres = <1280>;
 			yres = <800>;
