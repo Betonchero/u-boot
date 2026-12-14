@@ -85,32 +85,6 @@ extern int atc260x_reg_write(unsigned short reg , unsigned short value);
 extern int atc260x_set_bits(unsigned int reg, unsigned short mask, unsigned short val);
 extern int atc260x_get_version(void);
 
-/* for persistent storage */
-/* Shared management of the few 260x firmware registers that survive
- * power-down and reset, to avoid problems from ad-hoc allocation. */
-/* The field layout differs between PMICs; use this common interface
- * instead of handling each one separately, which only causes trouble. */
-enum {
-	ATC260X_PSTORE_TAG_REBOOT_ADFU = 0,     /* reboot into ADFU flag */
-	ATC260X_PSTORE_TAG_REBOOT_RECOVERY,     /* reboot into recovery flag */
-	ATC260X_PSTORE_TAG_FW_S2,               /* software S2 flag */
-	ATC260X_PSTORE_TAG_DIS_MCHRG,           /* reboot without entering mini_charger */
-	ATC260X_PSTORE_TAG_RTC_MSALM,           /* RTC alarm backup area, used by reboot/suspend */
-	ATC260X_PSTORE_TAG_RTC_HALM,            /* RTC alarm backup area */
-	ATC260X_PSTORE_TAG_RTC_YMDALM,          /* RTC alarm backup area */
-	ATC260X_PSTORE_TAG_GAUGE_CAP,           /* saved software fuel-gauge capacity (8 bits) */
-	ATC260X_PSTORE_TAG_GAUGE_BAT_RES,       /* battery internal resistance estimated by the software fuel gauge (16 bits) */
-	ATC260X_PSTORE_TAG_GAUGE_ICM_EXIST,     /* whether the fuel gauge uses the ICM feature (1 bit) */
-	ATC260X_PSTORE_TAG_GAUGE_SHDWN_TIME,    /* saved shutdown time, used internally by the fuel gauge (31 bits) */
-	ATC260X_PSTORE_TAG_GAUGE_S2_CONSUMP,    /* fuel-gauge use, records power consumption during S2 (6 bits) */
-	ATC260X_PSTORE_TAG_GAUGE_CLMT_RESET,    /* fuel-gauge use, coulomb_meter reset flag (1 bit) */
-	ATC260X_PSTORE_TAG_RESUME_ADDR,         /* S2 resume address (low 32bit) */
-	ATC260X_PSTORE_TAG_NUM
-};
-extern int atc260x_pstore_set(uint tag, u32 value);
-extern int atc260x_pstore_get(uint tag, u32 *p_value);
-extern ulong atc260x_pstore_get_noerr(uint tag);
-
 extern int s2_resume;
 extern void (*cpu_resume_fn)(void);
 extern int alarm_wakeup;

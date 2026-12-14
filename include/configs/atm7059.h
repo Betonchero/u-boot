@@ -86,7 +86,6 @@
 #define CONFIG_CMD_BOOTZ
 #define CONFIG_CMD_MEMORY
 #define CONFIG_CMD_RUN
-#define CONFIG_ANDROID_BOOT_IMAGE
 
 #define CONFIG_BOOTCOMMAND		"run ramboot;"
 #define CONFIG_BOOTDELAY		0	/* autoboot after 0 seconds */ 
@@ -98,7 +97,6 @@
 #define CONFIG_GENERIC_MMC		1
 #define CONFIG_OWL_MMC		1
 #define CONFIG_BOUNCE_BUFFER	1
-#define CONFIG_MISC_INFO	1
 
 
 #define CONFIG_ATM7059_NAND
@@ -168,10 +166,6 @@
 #define	CONFIG_USB_GADGET_MASS_STORAGE
 #define	CONFIG_CMD_USB_MASS_STORAGE
 
-/* function: fastboot */
-#define	CONFIG_CMD_FASTBOOT
-#define	CONFIG_USB_FASTBOOT_BUF_SIZE (1024*1024*700)
-#define	CONFIG_USB_FASTBOOT_BUF_ADDR 0x100
 
 /* function: usb_ether */
 #define CONFIG_USB_ETHER

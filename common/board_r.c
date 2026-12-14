@@ -58,11 +58,8 @@
 #ifdef CONFIG_AVR32
 #include <asm/arch/mmu.h>
 #endif
-#include <asm/arch/pmu.h>
 #include <asm/arch/owl_afi.h>
 #include <asm/arch/sys_proto.h>
-#include <power/boot_power.h>
-#include <key_scan.h>
 
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -123,12 +120,6 @@ static int check_boot_flag(void)
 	return 0;
 }
 
-static int check_recovery(void)
-{
-	check_recovery_mode();
-	return 0;
-}
-
 static int initr_trace(void)
 {
 #ifdef CONFIG_TRACE
@@ -155,8 +146,7 @@ static int initr_reloc(void)
 static int initr_caches(void)
 {
 	/* Enable caches */
-	//enable_caches();
-	dcache_enable();
+	enable_caches();
 	return 0;
 }
 #endif
@@ -330,10 +320,6 @@ static int initr_dm(void)
 
 __weak int power_init_board(void)
 {
-	if(owl_get_boot_mode() != BOOT_MODE_PRODUCE){
-		debug("begin to check power!\n");
-		check_power();
-	}
 	return 0;
 }
 
@@ -844,10 +830,7 @@ initr_serial,
 #endif
 	INIT_FUNC_WATCHDOG_RESET
 	initr_secondary_cpu,
-    check_boot_flag,
-#ifdef CONFIG_ANDROID_RECOVERY
-	check_recovery,
-#endif
+	check_boot_flag,
 #ifdef CONFIG_SC3
 	initr_sc3_read_eeprom,
 #endif
@@ -893,9 +876,6 @@ initr_serial,
 #if defined(CONFIG_X86) || defined(CONFIG_MICROBLAZE) || defined(CONFIG_AVR32) \
 	|| defined(CONFIG_M68K)
 	timer_init,		/* initialize timer */
-#endif
-#ifdef CONFIG_CHECK_KEY
-    check_key,
 #endif
 #if defined(CONFIG_STATUS_LED) && defined(STATUS_LED_BOOT)
 	initr_status_led,

@@ -19,25 +19,9 @@
 #include <asm/arch/owl_afi.h>
 #include <asm/arch/sys_proto.h>
 
-DECLARE_GLOBAL_DATA_PTR;
-
-static  char *splash_image_select(void)
-{
-	if(gd->flags & GD_FLG_RECOVERY  ) {
-		return CONFIG_SYS_RECOVERY_LOGO_NAME;
-	} else if(gd->flags & GD_FLG_CHARGER ) {	
-		return CONFIG_SYS_CHARGER_LOGO_NAME;
-	} else if(gd->flags & GD_FLG_LOWPOWER) {
-		return CONFIG_SYS_BATTERY_LOW_NAME;
-	} else {	
-		return CONFIG_SYS_VIDEO_LOGO_NAME;
-	}
-}
-
 static int splash_image_load(void)
 {
 	int ret;
-	char *filename;
 	void *splash_image_addr;
 	char splash_image_char[16];
 	
@@ -47,13 +31,8 @@ static int splash_image_load(void)
 		return -1;
 	}
 
-	filename = splash_image_select();
-	if (!filename) {
-		printk("No splash image loaded\n");
-		return -1;
-	}
-	
-	ret = file_fat_read(filename, splash_image_addr, CONFIG_SYS_VIDEO_LOGO_MAX_SIZE);
+	ret = file_fat_read(CONFIG_SYS_VIDEO_LOGO_NAME, splash_image_addr,
+			    CONFIG_SYS_VIDEO_LOGO_MAX_SIZE);
 
 	if(ret < 0) {
 		printk("Fail to load splash image\n");

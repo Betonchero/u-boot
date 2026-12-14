@@ -21,6 +21,5 @@
 # MA 02111-1307 USA
 #
 obj-y += owl.o owl_afi.o owl_boot_fdt.o
-obj-$(CONFIG_ANDROID_RECOVERY) += recovery.o
 obj-$(CONFIG_OWL_DISPLAY_LCD)	+= owl_dss.o
 obj-$(CONFIG_USBDOWNLOAD_GADGET) += gadget.o

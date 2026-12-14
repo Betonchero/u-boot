@@ -26,8 +26,6 @@
 
 extern int pinctrl_init_r(void);
 extern int owl_gpio_init(void);
-extern void check_recovery_mode(void);
-extern void setup_recovery_env(void);
 extern int get_boot_dev_num(void);
 extern int owl_get_displaypll_rate(void);
 extern int owl_get_devpll_rate(void);

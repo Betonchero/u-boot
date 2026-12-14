@@ -596,7 +596,6 @@
 				pwm-names = "ext_dcdc_pwm_ctl";                   /* pwm name */
 				ext_charger_exist = <0>;                          /* 1:exist external charger  0:do not exist external charger*/
 				charger_led_exist = <0>;                          /* 1:exist charger led 0:do not exist charger led */
-				support_minicharger = < 1 >;						  /* 1:support minicharer  0:do not support minicharger */  
 			};
 
 			atc260x-cap-gauge{

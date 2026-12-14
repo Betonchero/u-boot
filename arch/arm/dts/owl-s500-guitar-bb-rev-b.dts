@@ -209,7 +209,6 @@
 			atc260x-power{
 				compatible = "actions,atc2603c-power";
 				support_adaptor_type = <3>;      /*1: DCIN  2: USB  3:DCIN+USB*/
-				support_minicharger = < 1 >;	/* 1:support minicharer  0:do not support minicharger */  
 			};
 		};
 	};

@@ -99,7 +99,6 @@
 #define CONFIG_CMD_BOOTZ
 #define CONFIG_CMD_MEMORY
 #define CONFIG_CMD_RUN
-#define CONFIG_ANDROID_BOOT_IMAGE
 
 #define CONFIG_BOOTDELAY		2	/* autoboot after 2 seconds */ 
 #define CONFIG_AUTOBOOT
@@ -114,7 +113,6 @@
 #define CONFIG_GENERIC_MMC	1
 #define CONFIG_OWL_MMC		1
 #define CONFIG_BOUNCE_BUFFER	1
-#define CONFIG_MISC_INFO	1
 
 #define CONFIG_SYS_VSNPRINTF
 #define CONFIG_CMD_ECHO
@@ -224,14 +222,6 @@
 #define	CONFIG_USB_GADGET_MASS_STORAGE
 #define	CONFIG_CMD_USB_MASS_STORAGE
 
-/* function: fastboot */
-#define	CONFIG_CMD_FASTBOOT
-#define	CONFIG_USB_FASTBOOT_BUF_SIZE (1024*1024*700)
-#define	CONFIG_USB_FASTBOOT_BUF_ADDR 0x100
-#define CONFIG_FASTBOOT_FLASH
-#define CONFIG_FASTBOOT_FLASH_MMC_DEV  1
-#define CONFIG_BOOTLOADER_ADDR         0x200200
-#define CONFIG_UBOOT_ADDR              0x300000
 /* function: usb_ether */
 #define CONFIG_USB_ETHER
 #define CONFIG_USB_ETH_RNDIS
@@ -263,9 +253,6 @@
 #define CONFIG_SYS_USB_XHCI_MAX_ROOT_PORTS     2
 
 
-#define CONFIG_ANDROID_RECOVERY
-
-#if 1
 #define CONFIG_OWL_PWM
 #define CONFIG_OWL_PWM_BACKLIGHT
 #define CONFIG_VIDEO
@@ -279,10 +266,6 @@
 #define CONFIG_VIDEO_BMP_GZIP
 #define CONFIG_SYS_VIDEO_LOGO_MAX_SIZE		(10 * 1024 * 1024)
 #define CONFIG_SYS_VIDEO_LOGO_NAME		    "boot_logo.bmp.gz"
-#define CONFIG_SYS_BATTERY_LOW_NAME		    "battery_low.bmp.gz"
-#define CONFIG_SYS_CHARGER_LOGO_NAME		"charger_logo.bmp.gz"
-#define CONFIG_SYS_RECOVERY_LOGO_NAME		"recovery_logo.bmp.gz"
-#define CONFIG_SYS_CHARGER_FRAME_NAME		"charger_frame.bmp.gz"
 #define CONFIG_SYS_CONSOLE_IS_IN_ENV
 #define CONFIG_CONSOLE_MUX
 #define CONFIG_OWL_DISPLAY_LCD
@@ -294,21 +277,5 @@
 /*gamma support*/
 #define CONFIG_SYS_GAMMA_NAME		"new_gamma_data"
 #define CONFIG_SYS_GAMMA_SIZE		(256 * 3)
-/*
-#define EXT4_CACHE_DEVICE         6
-#define EXT4_CACHE_PART           0
-*/
-#define RECOVERY_MMC_DEV "2"
-#define RECOVERY_NAND_DEV "2"
-#define RECOVERY_EMMC_DEV "2"
-#define FAT_ENV_DEVICE			1
-#define FAT_ENV_PART			0
-#define FAT_MISC_DEV		1
-#define FAT_RECOVERY_DEV	2
-#endif
-
-#define CONFIG_BOOT_POWER
-#define CONFIG_GAUGE_BQ27441
-#define CONFIG_CHECK_KEY
 
 #endif /* __CONFIG_S500_H */

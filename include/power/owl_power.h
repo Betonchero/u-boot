@@ -36,14 +36,7 @@
 #define PMU_SYS_CTL3_EN_S3       					             (1 << 14)
 #define PMU_SYS_CTL3_EN_S2            					     (1 << 15)
 #define PMU_SYS_CTL3_FW_FLAG_S2					     (1 << 4)
-#define PMU_SYS_CTL3_FW_FLAG_S2					     (1 << 4)
 #define PMU_DC2_CTL0_DC2_EN					         (1 << 15)
-enum {
-	BOOT_IMAGE_NO_PICTURE = 1,
-	BOOT_IMAGE_BATTERY_LOW,
-	BOOT_IMAGE_NORMAL,
-	BOOT_IMAGE_RECOVERY,
-};
 
 
 struct owl_regulator_ops {

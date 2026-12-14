@@ -24,6 +24,11 @@
  
 DECLARE_GLOBAL_DATA_PTR;
 
+void enable_caches(void)
+{
+	dcache_enable();
+}
+
 int get_boot_dev_num(void)
 {
 	char *s;

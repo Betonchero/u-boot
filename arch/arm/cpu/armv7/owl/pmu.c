@@ -9,8 +9,6 @@
 * (at your option) any later version.
 */
 
-/* No way to use pstore here, SPL will overflow... */
-
 #include <common.h>
 #include <asm/io.h>
 #include <spi.h>

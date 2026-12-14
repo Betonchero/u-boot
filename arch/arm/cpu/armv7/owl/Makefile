@@ -10,7 +10,6 @@
 
 
 obj-y	+= pmu.o
-obj-y   += atc260x_pstore.o
 obj-y	+= soc.o
 obj-$(CONFIG_USE_IRQ) += irq.o
 obj-$(CONFIG_OWL_PINCTRL) += pinctrl.o

@@ -918,8 +918,6 @@ int owl_dss_enable(void)
     debug("DDD owl_dss enable\n");
 	if(owl_get_boot_mode() == BOOT_MODE_PRODUCE)
 		return 0;
-    if((gd->flags & GD_FLG_BL_LOWPOWER))
-		set_lcd_bl_power(0);
 		
     if (dss.enabled)
         return 0;
