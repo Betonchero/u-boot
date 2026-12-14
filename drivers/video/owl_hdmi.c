@@ -520,7 +520,7 @@ void *hdmi_get_mode(struct hdmi_video_settings *settings)
     index = sizeof(hdmi_display_modes) / sizeof(struct asoc_videomode) - 1;
 
     while (index >= 0) {
-		printf("settings->vid %d hdmi_display_modes[index].mode.vid %d \n",settings->vid,hdmi_display_modes[index].vid);
+		debug("settings->vid %d hdmi_display_modes[index].mode.vid %d \n",settings->vid,hdmi_display_modes[index].vid);
         if (settings->vid == hdmi_display_modes[index].vid)
             return (void *)&hdmi_display_modes[index];
         --index;
@@ -1146,7 +1146,7 @@ s32 hdmi_video_general_cfg(struct hdmi_video_settings *settings)
                        HDMI_SCHCR, readl(HDMI_SCHCR));
         }
 
-        printf("[%s]sink_info.sink_cap.pixel_encoding is 0x%x\n",
+        debug("[%s]sink_info.sink_cap.pixel_encoding is 0x%x\n",
                __func__, sink_info.sink_cap.pixel_encoding);
         /*pixel_coding(RGB default) */
         if ((settings->pixel_encoding == VIDEO_PEXEL_ENCODING_YCbCr444)
@@ -1343,7 +1343,7 @@ static int fdtdec_get_hdmi_par(int *  bootable, int *  bootrotate, int * bootvid
     dev_node = fdtdec_next_compatible(gd->fdt_blob, 0, COMPAT_ACTIONS_OWL_HDMI);
    
     if (dev_node <= 0) {
-        printf("%s: failed get default vid ,we used  default \n",__func__);
+        debug("%s: failed get default vid ,we used  default \n",__func__);
         return -1;
     }
     
@@ -1368,7 +1368,7 @@ static int fdtdec_get_hdmi_par(int *  bootable, int *  bootrotate, int * bootvid
 	        * bootvid = vid;
 	    } else {    	
 	    	* bootvid = -1; 
-	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
+	        debug("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
 	    }
     }
     return ret;
@@ -1392,27 +1392,27 @@ int read_usr_cfg_file(const char* file_name, char* buf)
     loff_t actread;
     const char* ifname;
     
-    printf("read_usr_cfg_file\n");
+    debug("read_usr_cfg_file\n");
 
     ifname = getenv("devif");
     if ( ifname == NULL ) {
         ifname = "nand";
-        printf("get devif fail\n");
+        debug("get devif fail\n");
     }
     dev = get_boot_dev_num();
     
     dev_desc = get_dev(ifname, dev);
     if (dev_desc == NULL) {
-        printf("Failed to find %s%d\n", ifname, dev);
+        debug("Failed to find %s%d\n", ifname, dev);
         return 1;
     }
 
     if (get_partition_info(dev_desc, part, &info)) {
-        printf("** get_partition_info %s%d:%d\n",
+        debug("** get_partition_info %s%d:%d\n",
                 ifname, dev, part);
 
         if (part != 0) {
-            printf("** Partition %d not valid on device %d **\n",
+            debug("** Partition %d not valid on device %d **\n",
                     part, dev_desc->dev);
             return -1;
         }
@@ -1431,7 +1431,7 @@ int read_usr_cfg_file(const char* file_name, char* buf)
     ext4fs_set_blk_dev(dev_desc, &info);
 
     if (!ext4fs_mount(info.size)) {
-        printf("Failed to mount %s%d:%d\n",
+        debug("Failed to mount %s%d:%d\n",
             ifname, dev, part);
         ext4fs_close();
         return 1;
@@ -1439,7 +1439,7 @@ int read_usr_cfg_file(const char* file_name, char* buf)
 
     err = ext4fs_open(file_name, &len);
     if (err < 0) {
-        printf("** File not found: %s\n", file_name);
+        debug("** File not found: %s\n", file_name);
         ext4fs_close();
         return 1;
     }
@@ -1449,13 +1449,13 @@ int read_usr_cfg_file(const char* file_name, char* buf)
     
     err = ext4fs_read(buf, 64, &actread);
     if (err < 0) {
-        printf("** File read error: %s\n", file_name);
+        debug("** File read error: %s\n", file_name);
         ext4fs_close();
         return 1;
     }
     ext4fs_close();
     
-    printf("buf=%s", buf);
+    debug("buf=%s", buf);
     
   
     return 0;
@@ -1474,7 +1474,7 @@ int hdmi_init(void)
     struct hdmi_sink_info* psink_info = &sink_info;
     
     if (fdtdec_get_hdmi_par(&bootable,&bootrotate,&bootvid,&channel_invert,&bit_invert,&i2cb)) {
-       printf("%s: error, fdtdec_get_hdmi_par: fdt No hdmi par, and now do nothing temply\n", __func__);
+       debug("%s: error, fdtdec_get_hdmi_par: fdt No hdmi par, and now do nothing temply\n", __func__);
     }
     
     if(bootable != 0 && hdmi_get_plug_state() == 1 && (bootrotate == 0 || bootrotate == 3)){   
@@ -1483,9 +1483,9 @@ int hdmi_init(void)
 		
 	    if (valide_vid(bootvid)){
 	        psink_info->v_settings.vid = bootvid;
-	        printf("%s: read vid  success = %d\n",__func__, bootvid);
+	        debug("%s: read vid  success = %d\n",__func__, bootvid);
 	    } else {
-	        printf("%s: first time used config vid  = %d\n",__func__, psink_info->v_settings.vid );
+	        debug("%s: first time used config vid  = %d\n",__func__, psink_info->v_settings.vid );
 	    }
 	
 		if(bootvid == 7)
@@ -1525,7 +1525,7 @@ int hdmi_init(void)
 		else
 			sprintf(buf, "%s hdmi_vid=%d",bootargs,settings.vid);
 		
-		printf("hdmi_init bootargs %s \n",buf);
+		debug("hdmi_init bootargs %s \n",buf);
 		
 		setenv("bootargs.add", buf);
 	    	

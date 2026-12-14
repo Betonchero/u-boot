@@ -57,24 +57,24 @@ static int check_recovery_cmd_file(void)
 	ifname = getenv("devif");
 	if ( ifname == NULL) {
 		ifname = "nand";
-		printf("get devif fail\n");
+		debug("get devif fail\n");
 	}
     dev = get_boot_dev_num();
 
 	dev_desc = get_dev(ifname, dev);
 	if (dev_desc == NULL) {
-		printf("Failed to find %s%d\n", ifname, dev);
+		debug("Failed to find %s%d\n", ifname, dev);
 		return 1;
 	}
 
 	debug("part = %d\n", part);
 
 	if (get_partition_info(dev_desc, part, &info)) {
-		printf("** get_partition_info %s%d:%d\n",
+		debug("** get_partition_info %s%d:%d\n",
 				ifname, dev, part);
 
 		if (part != 0) {
-			printf("** Partition %d not valid on device %d **\n",
+			debug("** Partition %d not valid on device %d **\n",
 					part, dev_desc->dev);
 			return -1;
 		}
@@ -95,7 +95,7 @@ static int check_recovery_cmd_file(void)
 	debug("info.size = %d\n", (int) info.size);
 
 	if (!ext4fs_mount(info.size)) {
-		printf("Failed to mount %s%d:%d\n",
+		debug("Failed to mount %s%d:%d\n",
 			ifname, dev, part);
 		ext4fs_close();
 		return 1;
@@ -103,7 +103,7 @@ static int check_recovery_cmd_file(void)
 
 	err = ext4fs_open(CONFIG_ANDROID_RECOVERY_CMD_FILE, &filelen);
 	if (err  < 0) {
-		printf("** File not found %s\n",
+		debug("** File not found %s\n",
 			CONFIG_ANDROID_RECOVERY_CMD_FILE);
 		ext4fs_close();
 		return 1;
@@ -113,7 +113,7 @@ static int check_recovery_cmd_file(void)
 
 	err = ext4fs_read(buf, CONFIG_RECOVERYFILE_SIZE, &filelen);
 	if (err < 0) {
-		printf("** File read error:  %s\n",
+		debug("** File read error:  %s\n",
 			CONFIG_ANDROID_RECOVERY_CMD_FILE);
 		ext4fs_close();
 		return 1;
@@ -134,26 +134,26 @@ static int check_update_file(void)
 	
 	dev_desc = get_dev("mmc", dev);
 	if (dev_desc == NULL) {
-		printf("Failed to find %s:%d\n", "mmc", dev);
+		debug("Failed to find %s:%d\n", "mmc", dev);
 		return -1;
 	}
 
 	ret = fat_register_device(dev_desc, 0);
 	if (ret) {
-		printf("Failed to register %s: 0:0\n","mmc");
+		debug("Failed to register %s: 0:0\n","mmc");
 		ret = fat_register_device(dev_desc, 1);
 		if (ret) {
-			printf("Failed to register %s: 0:1\n","mmc");
+			debug("Failed to register %s: 0:1\n","mmc");
 			return -1;
 		}
 	}
 
 	ret = fat_exists("update.zip");
 	if(ret == 0) {
-		printf("not find update.zip, ret=%d\n", ret);
+		debug("not find update.zip, ret=%d\n", ret);
 		return -1;
 	}
-	printf("is card update, ret=%d\n", ret);
+	debug("is card update, ret=%d\n", ret);
 	
 	return 0;
 }

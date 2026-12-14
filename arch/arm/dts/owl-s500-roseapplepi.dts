@@ -264,7 +264,7 @@
 	};
 
 	mmc@b0238000 {
-		status = "okay";
+		status = "disabled";
 	};
 	
 	monitor {

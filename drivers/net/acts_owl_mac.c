@@ -17,6 +17,7 @@
 #include <asm/arch/actions_reg_owl.h>
 #include <asm/dma-mapping.h>
 #include <asm/gpio.h>
+#include <bouncebuf.h>
 #include <net.h>
 
 #include "acts_owl_mac.h"
@@ -46,15 +47,31 @@ typedef struct owl_mac_info {
 #define OWL_MAC_SWRESET_TIMEOUT 20
 #define OWL_MAC_COMPAT "actions,owl-ethernet"
 
+static inline void owl_dcache_flush(void *addr, size_t len)
+{
+	unsigned long start = (unsigned long)addr & ~(ARCH_DMA_MINALIGN - 1);
+	unsigned long end = roundup((unsigned long)addr + len, ARCH_DMA_MINALIGN);
+
+	flush_dcache_range(start, end);
+}
+
+static inline void owl_dcache_invalidate(void *addr, size_t len)
+{
+	unsigned long start = (unsigned long)addr & ~(ARCH_DMA_MINALIGN - 1);
+	unsigned long end = roundup((unsigned long)addr + len, ARCH_DMA_MINALIGN);
+
+	invalidate_dcache_range(start, end);
+}
+
 static int owl_mac_set_macaddr(struct eth_device *dev)
 {
 	u8 *mac = dev->enetaddr;
 	if(!is_valid_ether_addr(mac)){
-		printf("Warning:Bad address,use ramdom address instead\n");
+		debug("owl_mac: bad MAC address, using random\n");
 		eth_random_addr(dev->enetaddr);
 		mac = dev->enetaddr;
 	}
-	printf("Update MAC: %pM\n", dev->enetaddr);
+	debug("Update MAC: %pM\n", dev->enetaddr);
 	writel((mac[0] << 0) | (mac[1] << 8) | (mac[2] << 16) | (mac[3] << 24), MAC_CSR16);
 	writel((mac[4] << 0) | (mac[5] << 8), MAC_CSR17);
 	return 0;
@@ -288,7 +305,8 @@ static void owl_prepare_tx_bds(struct eth_device *dev)
 	}
 	owl_info->tx_bd_base[i - 1].control |= TXBD_CTRL_TER;
 	owl_info->tx_cur_idx = 0;
-	flush_dcache_all();
+	owl_dcache_flush(owl_info->tx_bd_base,
+		sizeof(struct buffer_descriptor) * TX_RING_SIZE);
 }
 
 static void owl_prepare_rx_bds(struct eth_device *dev)
@@ -304,11 +322,12 @@ static void owl_prepare_rx_bds(struct eth_device *dev)
 		owl_info->rx_bd_base[i].reserved = 0;
 		owl_info->rx_bd_base[i].status = RXBD_STAT_OWN;
 		owl_info->rx_bd_base[i].control = RXBD_CTRL_RBS1(PKG_MAX_LEN);
+		owl_dcache_flush(buff, PKG_MAX_LEN);
 	}
 	owl_info->rx_bd_base[i-1].control |= RXBD_CTRL_RER;
 	owl_info->rx_cur_idx = 0;
-	flush_dcache_all();
-	//flush_dcache_range((unsigned int)owl_info->rx_bd_base, (unsigned int)owl_info->rx_bd_base + sizeof(struct buffer_descriptor) * RX_RING_SIZE);
+	owl_dcache_flush(owl_info->rx_bd_base,
+		sizeof(struct buffer_descriptor) * RX_RING_SIZE);
 }
 
 /*
@@ -373,6 +392,7 @@ static int owl_mac_send(struct eth_device *dev, void *pkt, int len)
 	struct buffer_descriptor *bdp;
 	unsigned long status;
 	struct owl_mac_info *owl_info = dev->priv;
+	struct bounce_buffer bbstate;
 	int i;
 	u32 reg_val = 0;
 
@@ -391,13 +411,18 @@ static int owl_mac_send(struct eth_device *dev, void *pkt, int len)
 		printf("owl_mac tx error: tx is full\n");
 		return 0;
 	}
-	bdp->buf_addr = dma_map_single(pkt, len, DMA_TO_DEVICE);
+	if (bounce_buffer_start(&bbstate, pkt, len, GEN_BB_READ)) {
+		printf("owl_mac tx error: bounce buffer allocation failed\n");
+		return 0;
+	}
+	bdp->buf_addr = (unsigned long)bbstate.bounce_buffer;
 	bdp->status = 0;
 	bdp->control &= TXBD_CTRL_IC | TXBD_CTRL_TER; /* clear others */
 	bdp->control |= TXBD_CTRL_TBS1(len);
 	bdp->control |= TXBD_CTRL_FS | TXBD_CTRL_LS;
 	bdp->status = TXBD_STAT_OWN;
-	flush_dcache_all();
+	owl_dcache_flush(owl_info->tx_bd_base,
+		sizeof(struct buffer_descriptor) * TX_RING_SIZE);
 	
 	writel(readl(MAC_CSR6)| EC_OPMODE_ST, MAC_CSR6);
 	writel(EC_TXPOLL_ST,MAC_CSR1);
@@ -414,9 +439,11 @@ static int owl_mac_send(struct eth_device *dev, void *pkt, int len)
 	}
 	dma_unmap_single(pkt, len, bdp->buf_addr);
 	if(i >= OWL_MAC_TX_TIMEOUT){
-		invalidate_dcache_range((uint32_t)bdp, (uint32_t)bdp + roundup(sizeof(*bdp) * TX_RING_SIZE, ARCH_DMA_MINALIGN));
+		owl_dcache_invalidate(owl_info->tx_bd_base,
+			sizeof(struct buffer_descriptor) * TX_RING_SIZE);
 		printf("owl_mac : Tx timeout 0x%lx \n",bdp->status);
 	}
+	bounce_buffer_stop(&bbstate);
 
 	owl_info->tx_cur_idx = (owl_info->tx_cur_idx + 1) % TX_RING_SIZE;
 	//printf("owl_mac_send >> FINISH\n");
@@ -432,28 +459,23 @@ static int owl_mac_recv (struct eth_device *dev)
 	u32 status,rx_cur_idx = owl_info->rx_cur_idx;
 	struct buffer_descriptor *bdp = &owl_info->rx_bd_base[rx_cur_idx];
 	int pkt_len = 0;
-	uint32_t desc_start = (uint32_t)bdp;
-	uint32_t desc_end = desc_start + roundup(sizeof(*bdp), ARCH_DMA_MINALIGN);
-	uint32_t data_start = (uint32_t)bdp->buf_addr;
-	uint32_t data_end;
 
 	/* */
 	writel(readl(MAC_CSR6)| EC_OPMODE_RA | EC_OPMODE_SR, MAC_CSR6);
 	/* */
 
-	invalidate_dcache_range(desc_start, desc_end);
+	owl_dcache_invalidate(bdp, sizeof(*bdp));
 
 	status = bdp->status;
 	if(!(status & RXBD_STAT_OWN)){
 		pkt_len = RXBD_STAT_FL(status);
 
-		data_end = data_start + roundup(pkt_len, ARCH_DMA_MINALIGN);
-		invalidate_dcache_range(data_start, data_end);
+		owl_dcache_invalidate((void *)bdp->buf_addr, pkt_len);
 
 		NetReceive((uchar *)bdp->buf_addr, pkt_len);
 		bdp->status = RXBD_STAT_OWN;
 
-		flush_dcache_range(desc_start, desc_end);
+		owl_dcache_flush(bdp, sizeof(*bdp));
 
 		if(++rx_cur_idx >= RX_RING_SIZE)
 			rx_cur_idx = 0;
@@ -488,12 +510,12 @@ static int owl_mac_parse_fdtdec(struct owl_mac_info *info)
 	}
 
 	info->phy_addr = fdtdec_get_int(gd->fdt_blob, node, "phy_addr", -1);
-	printf("owl_mac_parse_fdtdec,phy_addr %d\n",info->phy_addr);
+	debug("owl_mac_parse_fdtdec,phy_addr %d\n",info->phy_addr);
 
 	owl_fdtdec_decode_gpio(gd->fdt_blob, node, "phy-power-gpios",&info->phy_power_gpio);
 	owl_fdtdec_decode_gpio(gd->fdt_blob, node, "phy-reset-gpios",&info->phy_reset_gpio);
-	printf("owl_mac_parse_fdtdec,power-gpio %d flags %d\n",info->phy_power_gpio.gpio,info->phy_power_gpio.flags);
-	printf("owl_mac_parse_fdtdec,reset-gpio %d flags %d\n",info->phy_reset_gpio.gpio,info->phy_reset_gpio.flags);
+	debug("owl_mac_parse_fdtdec,power-gpio %d flags %d\n",info->phy_power_gpio.gpio,info->phy_power_gpio.flags);
+	debug("owl_mac_parse_fdtdec,reset-gpio %d flags %d\n",info->phy_reset_gpio.gpio,info->phy_reset_gpio.flags);
 
 	return 0;
 }
@@ -502,19 +524,24 @@ int owl_mac_initialize(bd_t *bis)
 {
 	struct owl_mac_info *priv;
 	struct eth_device *dev;
+	char enetvar[32];
 
 	priv = (struct owl_mac_info *)malloc(sizeof(*priv));
 	if(!priv)
 		return -1;
+	memset(priv, 0, sizeof(*priv));
 
-	if(owl_mac_parse_fdtdec(priv))
+	if(owl_mac_parse_fdtdec(priv)) {
+		free(priv);
 		return -1;
+	}
 
 	dev = (struct eth_device *)malloc(sizeof(*dev));
 	if(!dev){
 		free(priv);
 		return -1;
 	}
+	memset(dev, 0, sizeof(*dev));
 
 	dev->init = owl_mac_init;
 	dev->halt = owl_mac_halt;
@@ -524,6 +551,12 @@ int owl_mac_initialize(bd_t *bis)
 	dev->priv = priv;
 	sprintf(dev->name, "owl_mac");
 	eth_register(dev);
+
+	sprintf(enetvar, dev->index ? "eth%daddr" : "ethaddr", dev->index);
+	if (!eth_getenv_enetaddr(enetvar, dev->enetaddr)) {
+		eth_random_addr(dev->enetaddr);
+		eth_setenv_enetaddr(enetvar, dev->enetaddr);
+	}
 
 	//owl_mac_power_on(dev);
 

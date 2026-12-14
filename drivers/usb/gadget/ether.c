@@ -2509,6 +2509,8 @@ static struct usb_gadget_driver eth_driver = {
 int usb_eth_initialize(bd_t *bi)
 {
 	struct eth_device *netdev = &l_netdev;
+	char enetvar[32];
+	const char *mac = getenv("usbnet_devaddr");
 
 	strlcpy(netdev->name, USB_NET_NAME, sizeof(netdev->name));
 
@@ -2521,5 +2523,20 @@ int usb_eth_initialize(bd_t *bi)
   #error not supported
 #endif
 	eth_register(netdev);
+
+	sprintf(enetvar, netdev->index ? "eth%daddr" : "ethaddr",
+		netdev->index);
+	if (!eth_getenv_enetaddr(enetvar, netdev->enetaddr)) {
+		if (mac)
+			get_ether_addr(mac, netdev->enetaddr);
+		if (!is_valid_ether_addr(netdev->enetaddr)) {
+#ifdef CONFIG_USBNET_DEV_ADDR
+			get_ether_addr(CONFIG_USBNET_DEV_ADDR, netdev->enetaddr);
+#endif
+		}
+		if (is_valid_ether_addr(netdev->enetaddr))
+			eth_setenv_enetaddr(enetvar, netdev->enetaddr);
+	}
+
 	return 0;
 }

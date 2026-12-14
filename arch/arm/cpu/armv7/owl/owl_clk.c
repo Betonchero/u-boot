@@ -129,7 +129,7 @@ int owl_clk_init(void)
 	
 	if (owl_get_boot_mode() == BOOT_MODE_PRODUCE) {		
 		core_pll = 0x311;
-		printf("product process  core pll is 0x%x!\n",core_pll);		
+		debug("product process  core pll is 0x%x!\n",core_pll);
 	}
 	
 	dev_pll = fdtdec_get_int(gd->fdt_blob,node, "dev_pll", 0x1164);	
@@ -137,7 +137,7 @@ int owl_clk_init(void)
 	bus1_pll = fdtdec_get_int(gd->fdt_blob,node, "bus1_pll", 0x2e004);
 	display_pll = fdtdec_get_int(gd->fdt_blob,node, "display_pll", 0x164);
 	clk_spead = fdtdec_get_int(gd->fdt_blob,node, "clk_spead", 0);
-	printf("PLL:core=0x%x,dev=0x%x,bus=0x%x,bus1=0x%x,display=0x%x, spead=0x%x\n", 
+	debug("PLL:core=0x%x,dev=0x%x,bus=0x%x,bus1=0x%x,display=0x%x, spead=0x%x\n",
 			core_pll,dev_pll,bus_pll,bus1_pll,display_pll, clk_spead);
 
 

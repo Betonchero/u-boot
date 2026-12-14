@@ -100,7 +100,7 @@ static void gpio_cfg_init(void)
 				continue;
 			}
 			gpio = tmp[0]+ i*32;
-			printf("gpio=%d,mode=%d,val=%d\n",gpio, tmp[1], tmp[2]);
+			debug("gpio=%d,mode=%d,val=%d\n",gpio, tmp[1], tmp[2]);
 			if ( tmp[1] == 0 )
 				owl_gpio_clr(gpio);
 			else if ( tmp[1] == 1 )

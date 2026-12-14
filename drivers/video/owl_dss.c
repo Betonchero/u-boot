@@ -551,7 +551,7 @@ static void de_hw_output_config(struct owl_display * display,int * channel_id,in
     }
 	/* if this is default display */
 	if(dss.display && dss.display->display_id == display->display_id&&display->display_id!=TV_CVBS_DISPLAYER){
-		printf("display->name %s is a default display ,used channel 0 and layer 0 \n",display->name);
+		debug("display->name %s is a default display ,used channel 0 and layer 0 \n",display->name);
 		*channel_id = 0;
         *layer_id  = 0;
 	}
@@ -668,7 +668,7 @@ int owl_display_register(u32 display_id,const char * name,
     int find_slot = 0;
     struct owl_display *display;
 
-    printf("OWL VIDEO: display 0x%x register def_mode %p\n", display_id,def_mode);
+    debug("OWL VIDEO: display 0x%x register def_mode %p\n", display_id,def_mode);
 
     for (i = 0; i < MAX_NUM_DISP_DEV; i++) {
         if (display_list[i].display_id == 0) {
@@ -689,7 +689,7 @@ int owl_display_register(u32 display_id,const char * name,
     } else {
         return -1;
     }
-    printf("OWL VIDEO: display 0x%x register ok\n", display_id);
+    debug("OWL VIDEO: display 0x%x register ok\n", display_id);
 
     return 0;
 }
@@ -970,13 +970,13 @@ int fdtdec_get_fb_par(struct owl_dss * dss)
             gd->fdt_blob, subnode, "def_display", &len);
     if (!def_display_name)
         return -1;
-    printf("def_display_name %s \n", def_display_name);
+    debug("def_display_name %s \n", def_display_name);
 	
 	dss->display = get_display_by_name(def_display_name);
 	
 	if(dss->display == NULL)
 	{
-	    printf("def_display_name  %s not found \n", def_display_name);
+	    debug("def_display_name  %s not found \n", def_display_name);
 	}
 	
     bpp = fdtdec_get_int(
@@ -986,21 +986,21 @@ int fdtdec_get_fb_par(struct owl_dss * dss)
 	
 	dss->bytespp = bpp;
 	
-	printf("bpp %d \n", bpp);
+	debug("bpp %d \n", bpp);
     dss->img_w = fdtdec_get_int(
             gd->fdt_blob, subnode, "xres", -1);
     if (dss->img_w <= 0 &&  dss->display != NULL){
 		dss->img_w = dss->display->mode->xres;
 	}
 	
-    printf("get fb dss, img_w = %d\n", dss->img_w);
+    debug("get fb dss, img_w = %d\n", dss->img_w);
 
     dss->img_h = fdtdec_get_int(
             gd->fdt_blob, subnode, "yres", -1);
     if (dss->img_h <= 0 &&  dss->display != NULL)
         dss->img_h =  dss->display->mode->yres;
 	
-	printf("get fb dss, img_h = %d\n", dss->img_h);
+	debug("get fb dss, img_h = %d\n", dss->img_h);
 	dss->img_par_required = 1;
 	
     arrange_name = fdt_getprop(
@@ -1081,7 +1081,7 @@ int owl_dss_init(struct owl_dss * dss)
 		else
 			return -1;
 		
-		printf("OWL VIDEO: dss init display id = 0x%x\n", display_id);
+		debug("OWL VIDEO: dss init display id = 0x%x\n", display_id);
 		
 		dss->display = get_display(display_id);
 		if (!dss->display)
@@ -1124,7 +1124,7 @@ static void owl_dss_power_on(void)
 {
     u32 tmp, i;
     
-    printf("OWL VIDEO: power on\n");
+    debug("OWL VIDEO: power on\n");
     
     /* 
     * 1. assert reset
@@ -1153,7 +1153,7 @@ static void owl_dss_power_on(void)
         /* bit 13 is DS ACK */
         mdelay(1);
     }
-    printf("OWL VIDEO: wait res %d, %x\n", i, readl(SPS_PG_CTL));
+    debug("OWL VIDEO: wait res %d, %x\n", i, readl(SPS_PG_CTL));
     
     
     /* 
@@ -1203,7 +1203,7 @@ void *video_hw_init(void)
     static GraphicDevice ctfb;
     unsigned int depth;
 
-    printf("OWL VIDEO: video hw init\n");
+    debug("OWL VIDEO: video hw init\n");
 
 #if defined(CONFIG_ATM7059A)
     owl_dss_power_on();
@@ -1230,7 +1230,7 @@ void *video_hw_init(void)
         return NULL;
 
     depth = dss.bytespp * 8;
-    printf("owl_dss_init ok ,xres %d\n yres %d\n",dss.img_w,dss.img_h);
+    debug("owl_dss_init ok ,xres %d\n yres %d\n",dss.img_w,dss.img_h);
 
     /* fill in Graphic device struct */
 
@@ -1287,6 +1287,6 @@ void kinfo_init(void)
     
     rsv_size = get_owl_reserved_size();
     kinfo = (struct kernel_reserve_info *)(uintptr_t)(gd->ram_size - rsv_size);
-    printf("set kinfo addr = %p\n", kinfo);
+    debug("set kinfo addr = %p\n", kinfo);
 }
 /**********************/

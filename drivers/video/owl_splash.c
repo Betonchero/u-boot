@@ -102,14 +102,14 @@ int splash_image_init(void)
    
 	dev_desc = get_dev(s, dev);
 	if (dev_desc == NULL) {
-		printf("Failed to find %s:%d\n", s, dev);
+		debug("Failed to find %s:%d\n", s, dev);
 		return 0;
 	}
-	printf("bootlogo: if=%s, dev=%d\n",s, dev);
+	debug("bootlogo: if=%s, dev=%d\n",s, dev);
 
 	if (fat_register_device(dev_desc, part)) {
 		if (fat_register_device(dev_desc, part+1)) {
-			printf("Failed to register %s\n",s);
+			debug("Failed to register %s\n",s);
 			return 0;
 		}
 	}

@@ -4,6 +4,7 @@
  * Actions Semi .Inc
  */
 #include <common.h>
+#include <mmc.h>
 #include <asm/arch/owl_afi.h>
 #include <asm/arch/owl_clk.h>
 #include <asm/arch/owl_mmc.h>
@@ -37,6 +38,17 @@ int get_boot_dev_num(void)
 	debug("boot dev num: %s\n", s);
 	return (int)((char)s[0] - '0');	
 }
+
+#ifdef CONFIG_SYS_MMC_ENV_DEV
+int mmc_get_env_dev(void)
+{
+	if (get_mmc_num() > CONFIG_SYS_MMC_ENV_DEV)
+		return CONFIG_SYS_MMC_ENV_DEV;
+
+	return 0;
+}
+#endif
+
 int dram_init(void)
 {
 	unsigned long msize;
@@ -45,7 +57,6 @@ int dram_init(void)
 		gd->ram_size = CONFIG_SYS_SDRAM_SIZE;
 	else
 		gd->ram_size = msize;
-	printf("mem-size=%ldMB\n", gd->ram_size>>20);
 	return 0;
 }
 
@@ -104,13 +115,13 @@ int board_mmc_init(bd_t *bis)
 #ifdef CONFIG_OF_CONTROL
     int node = 0, dev_index;
 	fdt_addr_t addr;
+	int found = 0;
 
 	do {
 		node = fdtdec_next_compatible(gd->fdt_blob, node,
 			COMPAT_ACTIONS_OWL_SDMMC);
-		if (node < 0) {
-			return -1;
-		}
+		if (node < 0)
+			break;
 
     	if(fdtdec_get_is_enabled(gd->fdt_blob, node)){
 			addr = fdtdec_get_addr(gd->fdt_blob, node, "reg");
@@ -128,17 +139,19 @@ int board_mmc_init(bd_t *bis)
 			ret = owl_mmc_init(dev_index);
 			if(ret){
 				debug("error :%s ,ret :%d\n",__FUNCTION__,ret);
+			} else {
+				found = 1;
 			}
     	}
 	}while(1);
-	
+
+	return found ? 0 : -1;
 #else
 	ret = owl_mmc_init((int)SDC2_SLOT);
 	if(ret){
 		debug("error :%s ,ret :%d\n",__FUNCTION__,ret);
 	}
-#endif
-
 	return ret;
+#endif
 }
 #endif

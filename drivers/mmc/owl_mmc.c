@@ -18,9 +18,9 @@
 #include <asm/unaligned.h>
 #include <asm/arch/owl_dma.h>
 #include <asm/arch/owl_mmc.h>
+#include <bouncebuf.h>
 
 
-#define DAM_ALIE_BYTE 32
 static struct mmc_config * owl_mmc_dev_init(int index);
 
 #undef pr_debug
@@ -587,14 +587,16 @@ static unsigned int _config_write_dma_mode(unsigned int sdc_id)
 
 
 static int owl_mmc_prepare_data(struct owl_mmc_host *host,
-	struct mmc_data *data)
+	struct mmc_data *data, struct bounce_buffer *bbstate)
 {
 	int flags = data->flags;
 	unsigned int dma_channel;
+	void *buf;
+	int bbflags;
+	size_t len;
 
 	dma_channel = host->dma_channel;
-	data->temp_aline_buf = NULL;
-	data->alin_buf = NULL;
+	len = data->blocks * data->blocksize;
 
 	pr_debug("Acquire dma channel: %d\n", host->dma_channel);
 	pr_debug("\tblocksize:0x%x\n\tblocks:%u\n", data->blocksize,
@@ -612,57 +614,29 @@ static int owl_mmc_prepare_data(struct owl_mmc_host *host,
 	stop_dma(dma_channel);
 
 	if (flags & MMC_DATA_READ) {
+		bbflags = GEN_BB_WRITE;
+		buf = data->dest;
+	} else {
+		bbflags = GEN_BB_READ;
+		buf = (void *)data->src;
+	}
 
-		if(((unsigned int)(data->dest))%DAM_ALIE_BYTE){
-			data->temp_aline_buf = malloc((data->blocks* data->blocksize)+DAM_ALIE_BYTE-1);
-			if(data->temp_aline_buf == NULL){
-				printf("malloc read buf err:length:0x%08x\n",((data->blocks* data->blocksize)+63));
-				return -1;
-			}	
-			data->alin_buf = (char *) (((unsigned int )(data->temp_aline_buf+DAM_ALIE_BYTE-1))\
-								&(~(DAM_ALIE_BYTE-1)));			
-		}
+	if (bounce_buffer_start(bbstate, buf, len, bbflags)) {
+		printf("error: MMC bounce buffer allocation failed\n");
+		return -1;
+	}
+
+	if (flags & MMC_DATA_READ) {
 		set_dma_mode(dma_channel, _config_read_dma_mode(host->id));
 		set_dma_src_addr(dma_channel, HOST_DAT(host));
-		if(data->alin_buf){
-			set_dma_dst_addr(dma_channel, (unsigned int)data->alin_buf);
-		}else{
-			set_dma_dst_addr(dma_channel, (unsigned int)data->dest);
-		}
-		set_dma_frame_len(dma_channel, data->blocks);
-		set_dma_frame_count(dma_channel,  data->blocksize);
+		set_dma_dst_addr(dma_channel, (u32)bbstate->bounce_buffer);
 	} else {
-		if(((unsigned int)(data->src))%DAM_ALIE_BYTE){
-			data->temp_aline_buf = malloc((data->blocks* data->blocksize)+DAM_ALIE_BYTE-1);
-			if(data->temp_aline_buf == NULL){
-				printf("malloc read buf err:length:0x%08x\n",((data->blocks* data->blocksize)+63));
-				return -1;
-			}	
-			data->alin_buf =  (char *)(((unsigned int )(data->temp_aline_buf+DAM_ALIE_BYTE-1))\
-								&(~(DAM_ALIE_BYTE-1)));			
-		}
 		set_dma_mode(dma_channel, _config_write_dma_mode(host->id));
-
-		if(data->alin_buf){ /* need alignment */
-			memcpy(data->alin_buf,data->src,data->blocks* data->blocksize);
-			
-			set_dma_src_addr(dma_channel,
-			(unsigned int)data->alin_buf);
-			
-			flush_dcache_range((u32)data->alin_buf,
-			(u32)data->alin_buf + data->blocks* data->blocksize);
-
-		}else{
-			set_dma_src_addr(dma_channel,
-				(unsigned int)data->src);
-
-			flush_dcache_range((u32)data->src,
-				(u32)data->src + data->blocks* data->blocksize);
-		}
+		set_dma_src_addr(dma_channel, (u32)bbstate->bounce_buffer);
 		set_dma_dst_addr(dma_channel, HOST_DAT(host));
-		set_dma_frame_len(dma_channel, data->blocks);
-		set_dma_frame_count(dma_channel,  data->blocksize);	
 	}
+	set_dma_frame_len(dma_channel, data->blocks);
+	set_dma_frame_count(dma_channel, data->blocksize);
 	start_dma(dma_channel);
 
 	return 0;
@@ -687,6 +661,7 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 	int dat0_busy_check = 0;
 	int timeout = DATA_TRANSFER_TIMEOUT;
 	int ret = 0;
+	struct bounce_buffer bbstate;
 
 	host = mmc->priv;
 
@@ -741,16 +716,11 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 	writel(cmd->cmdidx, HOST_CMD(host));
 
 	if (data) {
-		ret = owl_mmc_prepare_data(host, data);
+		ret = owl_mmc_prepare_data(host, data, &bbstate);
 		mode |= SD_CTL_LBE;
 		if (ret != 0) {
 			printf("error: Prepare data error\n");
 			owl_mmc_finish_request(host);
-			if(data->temp_aline_buf){
-				free(data->temp_aline_buf);
-				data->temp_aline_buf= NULL;
-				data->alin_buf= NULL;
-			}
 			return -1;
 		}
 		mode |= (SD_CTL_TS | 0xE4000000);
@@ -774,11 +744,8 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 		owl_dump_sdc(host);
 		owl_dump_dmac(host);
 		owl_mmc_finish_request(host);
-			if(data->temp_aline_buf){
-				free(data->temp_aline_buf);			
-				data->temp_aline_buf= NULL;
-				data->alin_buf= NULL;
-			}	
+		if (data)
+			bounce_buffer_stop(&bbstate);
 		return -1;
 	}
 
@@ -797,40 +764,20 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 			owl_dump_sdc(host);
 			owl_dump_dmac(host);
 			owl_mmc_finish_request(host);
-			if(data->temp_aline_buf){
-				free(data->temp_aline_buf);
-				data->temp_aline_buf= NULL;
-				data->alin_buf= NULL;
-			}		
+			bounce_buffer_stop(&bbstate);
 			return -1;
 		}
 
 		owl_mmc_finish_request(host);
-		if (data->flags & MMC_DATA_READ){
-			if(data->alin_buf){
-			invalidate_dcache_range((u32)data->alin_buf,
-				(u32)data->alin_buf + data->blocks
-				* data->blocksize);
-			memcpy(data->dest,data->alin_buf,(data->blocks *data->blocksize ));
-			}else{
-			invalidate_dcache_range((u32)data->dest,
-				(u32)data->dest + data->blocks
-				* data->blocksize);
-			}
-		}
+		bounce_buffer_stop(&bbstate);
 		pr_debug("transfer data finish\n");
-		if(data->temp_aline_buf){
-			free(data->temp_aline_buf);
-			data->temp_aline_buf= NULL;
-			data->alin_buf= NULL;
-		}	
 		return 0;
 	}
 
 	if (cmd->resp_type & MMC_RSP_PRESENT) {
 		if (cmd_rsp_mask) {
 			if (readl(HOST_STATE(host)) & SD_STATE_CLNR) {
-				printf("error: SDC%d send CMD%d, No rsp\n",
+				pr_debug("error: SDC%d send CMD%d, No rsp\n",
 					host->id, cmd->cmdidx);
 #if 0
 				owl_dump_mfp(host);
@@ -979,7 +926,7 @@ int owl_sd_init(int index, struct owl_mmc_host *host)
 	mmc = mmc_create(mmc_config,host);
 	
 	if(mmc_init(mmc)){
-		printf("slot:%d, error mmc_init\n",host->id);
+		pr_debug("slot:%d, error mmc_init\n",host->id);
 		return -1;
 	}
 	pr_debug("host->id:%d mmc_init OK\n",host->id);
@@ -1003,7 +950,7 @@ int owl_mmc_init(int dev_index)
 	owl_host_init(dev_index, host);
 	ret = owl_sd_init(dev_index, host);
 	if(ret){
-		printf("error:%d,owl_sd_init fail\n",ret);
+		pr_debug("error:%d,owl_sd_init fail\n",ret);
 	}	
 
 	return ret;

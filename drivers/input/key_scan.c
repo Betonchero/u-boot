@@ -79,7 +79,7 @@ static int adckey_index(void)
     unsigned short adc_val;
     
     adc_val = pmu_adckey_read();
-    printf("adc_val=%d\n", adc_val);
+    debug("adc_val=%d\n", adc_val);
     for(i = 0; i < sizeof(adckey)/sizeof(struct adckey); i++) {
         if (adc_val >= adckey[i].adc_min && adc_val <= adckey[i].adc_max) {
             return i;
@@ -130,7 +130,7 @@ static int adckey_init(void)
 				break;
 			}
 		}		
-		printf("adckey: %s, channel=%d\n", str_channel, adc_channel);
+		debug("adckey: %s, channel=%d\n", str_channel, adc_channel);
 	}
 		
 	keymapsize = (keymapsize < 10)?keymapsize:10 ;
@@ -146,7 +146,7 @@ static int adckey_init(void)
 		return -1;
 	}
 	
-	printf("adckey: keynum=%d\n", keymapsize);
+	debug("adckey: keynum=%d\n", keymapsize);
     for(i = 0; i < keymapsize; i++) {
 		adckey[i].adc_min =  left_adc_val[i];
 		adckey[i].adc_max =  right_adc_val[i];
@@ -183,7 +183,7 @@ int count_onoff_short_press(void)
 		mdelay(1);
 	}
         
-    printf("start count onoff times\n");
+    debug("start count onoff times\n");
         
     /* clear On/Off press pending */
     atc260x_set_bits(ATC2603C_PMU_SYS_CTL2, 
@@ -209,7 +209,7 @@ int count_onoff_short_press(void)
             ONOFF_SHORT_PRESS | ONOFF_LONG_PRESS);
     }
     
-    printf("Onoff press %d times\n", poll_times);
+    debug("Onoff press %d times\n", poll_times);
     return poll_times;
 }
 

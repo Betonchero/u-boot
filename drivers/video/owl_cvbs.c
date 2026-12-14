@@ -226,7 +226,7 @@ static int fdtdec_get_cvbs_par(int *  bootable, int * bootvid)
     
     dev_node = fdtdec_next_compatible(gd->fdt_blob, 0, COMPAT_ACTIONS_OWL_CVBS);
     if (dev_node <= 0) {
-        printf("%s: failed get default vid ,we used  default \n",__func__);
+        debug("%s: failed get default vid ,we used  default \n",__func__);
         return -1;
     }
     *bootable = fdtdec_get_int(gd->fdt_blob, dev_node, "bootable", 0);
@@ -235,17 +235,17 @@ static int fdtdec_get_cvbs_par(int *  bootable, int * bootvid)
     {
     	
     	resolution = fdt_getprop(gd->fdt_blob, dev_node, "default_mode", &len);
-	    printf("%s: resolution  = %s\n",__func__, resolution);
+	    debug("%s: resolution  = %s\n",__func__, resolution);
 	
 	    vid = string_to_data_fmt(resolution);
 	    
-	    printf("boot cvbs vid =%d\n",vid);
+	    debug("boot cvbs vid =%d\n",vid);
 	    
 	    if (valide_vid(vid)){
 	        * bootvid = vid;
 	    } else {    	
 	    	* bootvid = OWL_TV_MOD_PAL; 
-	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
+	        debug("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
 	    }
     }
     return ret;
@@ -298,27 +298,27 @@ int cvbs_read_usr_cfg_file(const char* file_name, char* buf)
     loff_t actread;
     const char* ifname;
     
-    printf("read_usr_cfg_file\n");
+    debug("read_usr_cfg_file\n");
 
     ifname = getenv("devif");
     if ( ifname == NULL ) {
         ifname = "nand";
-        printf("get devif fail\n");
+        debug("get devif fail\n");
     }
     dev = get_boot_dev_num();
     
     dev_desc = get_dev(ifname, dev);
     if (dev_desc == NULL) {
-        printf("Failed to find %s%d\n", ifname, dev);
+        debug("Failed to find %s%d\n", ifname, dev);
         return 1;
     }
 
     if (get_partition_info(dev_desc, part, &info)) {
-        printf("** get_partition_info %s%d:%d\n",
+        debug("** get_partition_info %s%d:%d\n",
                 ifname, dev, part);
 
         if (part != 0) {
-            printf("** Partition %d not valid on device %d **\n",
+            debug("** Partition %d not valid on device %d **\n",
                     part, dev_desc->dev);
             return -1;
         }
@@ -337,7 +337,7 @@ int cvbs_read_usr_cfg_file(const char* file_name, char* buf)
     ext4fs_set_blk_dev(dev_desc, &info);
 
     if (!ext4fs_mount(info.size)) {
-        printf("Failed to mount %s%d:%d\n",
+        debug("Failed to mount %s%d:%d\n",
             ifname, dev, part);
         ext4fs_close();
         return 1;
@@ -345,20 +345,20 @@ int cvbs_read_usr_cfg_file(const char* file_name, char* buf)
 
     err = ext4fs_open(file_name, &len);
     if (err < 0) {
-        printf("** File not found: %s\n", file_name);
+        debug("** File not found: %s\n", file_name);
         ext4fs_close();
         return 1;
     }
     
     err = ext4fs_read(buf, 64, &actread);
     if (err < 0) {
-        printf("** File read error: %s\n", file_name);
+        debug("** File read error: %s\n", file_name);
         ext4fs_close();
         return 1;
     }
     ext4fs_close();
     
-    printf("buf=%s", buf);
+    debug("buf=%s", buf);
     
   
     return 0;
@@ -384,12 +384,12 @@ void cvbs_init(void)
 	char buf[256]={0};
 	int bootable=0,bootvid=0;
 
-	printf("cvbs_init uboot\n");
+	debug("cvbs_init uboot\n");
 	if (fdtdec_get_cvbs_par(&bootable,&bootvid)) {
-       printf("%s: error, fdtdec_get_cvbs_par: fdt No cvbs par, and now do nothing temply\n", __func__);
+       debug("%s: error, fdtdec_get_cvbs_par: fdt No cvbs par, and now do nothing temply\n", __func__);
     }
     
-  printf("cvbs boot init\n");  
+  debug("cvbs boot init\n");
   
   	/*------------CVBS INIT------------*/
 	
@@ -422,11 +422,11 @@ void cvbs_init(void)
 	        	}    
 	    } 
 		 		
-		 printf("vid mode =%d\n",bootvid);
+		 debug("vid mode =%d\n",bootvid);
 	 	 cvbs_display_mode = cvbs_display_modes[bootvid].mode;	
 		
 		/*------------CONFIG CVBS and ENABLE ------------*/
-		printf("configure_cvbs vid =%d\n",cvbs_display_modes[bootvid].vid);
+		debug("configure_cvbs vid =%d\n",cvbs_display_modes[bootvid].vid);
 		configure_cvbs(cvbs_display_modes[bootvid].vid);	   
 		//cvbs_enable();
 	

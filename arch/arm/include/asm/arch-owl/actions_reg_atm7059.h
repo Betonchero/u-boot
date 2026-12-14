@@ -745,7 +745,7 @@
 #define     DESIGNER_REV_FIELD1                                               (G3D_MP_BASE+0x0018)
 #define     DESIGNER_REV_FIELD2                                               (G3D_MP_BASE+0x001C)
 #define     SOFT_RESET                                                        (G3D_MP_BASE+0x0080)
-#define     DEBUG                                                             (G3D_MP_BASE+0x0090)
+#define     G3D_MP_DEBUG                                                      (G3D_MP_BASE+0x0090)
 #define     EVENT_STATUS                                                      (G3D_MP_BASE+0x012C)
 #define     EVENT_STATUS2                                                     (G3D_MP_BASE+0x0118)
 #define     EVENT_HOST_ENABLE                                                 (G3D_MP_BASE+0x0130)
