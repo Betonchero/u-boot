@@ -54,13 +54,13 @@ struct owl_pmu_config {
 		//int ic_type;
 };
 
-/* PMU 类型 */
+/* PMU types */
 #define OWL_PMU_ID_ATC2603A    0
 #define OWL_PMU_ID_ATC2603B    1
 #define OWL_PMU_ID_ATC2603C    2
 #define OWL_PMU_ID_CNT		3
 
-/* 根据板型配置得出PMU类型的定义, 代码中请统一使用宏OWL_PMU_ID */
+/* PMU type derived from the board config; always use the OWL_PMU_ID macro in code */
 #if defined(CONFIG_ATC2603A)
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603A
 #elif defined(CONFIG_ATC2603C)
@@ -68,7 +68,8 @@ struct owl_pmu_config {
 #elif defined(CONFIG_ATC2603B)
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603B
 #else
-/* 原本想从afinfo那边拿的, 但是那样会使SPL变大超限, 故还是先定死. */
+/* We wanted to take this from afinfo, but that makes SPL exceed its size
+ * limit, so it stays hardcoded for now. */
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603C /*(afinfo->pmu_id)*/
 #endif
 
@@ -85,22 +86,24 @@ extern int atc260x_set_bits(unsigned int reg, unsigned short mask, unsigned shor
 extern int atc260x_get_version(void);
 
 /* for persistent storage */
-/* 统一管理260x中几个不掉电/不复位的FW用寄存器, 避免过度自由分配造成问题. */
-/* 不同的PMIC中各个域的分配位置是不同的, 建议统一使用这套接口, 各自处理会带来不必要的麻烦. */
+/* Shared management of the few 260x firmware registers that survive
+ * power-down and reset, to avoid problems from ad-hoc allocation. */
+/* The field layout differs between PMICs; use this common interface
+ * instead of handling each one separately, which only causes trouble. */
 enum {
-	ATC260X_PSTORE_TAG_REBOOT_ADFU = 0,     /* 重启进ADFU标志. */
-	ATC260X_PSTORE_TAG_REBOOT_RECOVERY,     /* 重启进recovery标志. */
-	ATC260X_PSTORE_TAG_FW_S2,               /* 软件S2标志 */
-	ATC260X_PSTORE_TAG_DIS_MCHRG,           /* 重启不进mini_charger */
-	ATC260X_PSTORE_TAG_RTC_MSALM,           /* RTC Alarm 备份区, reboot/suspend会用到. */
-	ATC260X_PSTORE_TAG_RTC_HALM,            /* RTC Alarm 备份区 */
-	ATC260X_PSTORE_TAG_RTC_YMDALM,          /* RTC Alarm 备份区 */
-	ATC260X_PSTORE_TAG_GAUGE_CAP,           /* 保存软电量计电量 (8bits) */
-	ATC260X_PSTORE_TAG_GAUGE_BAT_RES,       /* 保存软电量计推算的电池内阻 (16bits) */
-	ATC260X_PSTORE_TAG_GAUGE_ICM_EXIST,     /* 电量计是否使用ICM功能 (1bit) */
-	ATC260X_PSTORE_TAG_GAUGE_SHDWN_TIME,    /* 保存关机时间,电量计内部使用 (31bits) */
-	ATC260X_PSTORE_TAG_GAUGE_S2_CONSUMP,    /* 电量计用, 记录S2期间的功耗. (6bits) */
-	ATC260X_PSTORE_TAG_GAUGE_CLMT_RESET,    /* 电量计用, coulomb_meter复位标记 (1bit) */
+	ATC260X_PSTORE_TAG_REBOOT_ADFU = 0,     /* reboot into ADFU flag */
+	ATC260X_PSTORE_TAG_REBOOT_RECOVERY,     /* reboot into recovery flag */
+	ATC260X_PSTORE_TAG_FW_S2,               /* software S2 flag */
+	ATC260X_PSTORE_TAG_DIS_MCHRG,           /* reboot without entering mini_charger */
+	ATC260X_PSTORE_TAG_RTC_MSALM,           /* RTC alarm backup area, used by reboot/suspend */
+	ATC260X_PSTORE_TAG_RTC_HALM,            /* RTC alarm backup area */
+	ATC260X_PSTORE_TAG_RTC_YMDALM,          /* RTC alarm backup area */
+	ATC260X_PSTORE_TAG_GAUGE_CAP,           /* saved software fuel-gauge capacity (8 bits) */
+	ATC260X_PSTORE_TAG_GAUGE_BAT_RES,       /* battery internal resistance estimated by the software fuel gauge (16 bits) */
+	ATC260X_PSTORE_TAG_GAUGE_ICM_EXIST,     /* whether the fuel gauge uses the ICM feature (1 bit) */
+	ATC260X_PSTORE_TAG_GAUGE_SHDWN_TIME,    /* saved shutdown time, used internally by the fuel gauge (31 bits) */
+	ATC260X_PSTORE_TAG_GAUGE_S2_CONSUMP,    /* fuel-gauge use, records power consumption during S2 (6 bits) */
+	ATC260X_PSTORE_TAG_GAUGE_CLMT_RESET,    /* fuel-gauge use, coulomb_meter reset flag (1 bit) */
 	ATC260X_PSTORE_TAG_RESUME_ADDR,         /* S2 resume address (low 32bit) */
 	ATC260X_PSTORE_TAG_NUM
 };

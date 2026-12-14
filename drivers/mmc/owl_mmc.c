@@ -643,7 +643,7 @@ static int owl_mmc_prepare_data(struct owl_mmc_host *host,
 		}
 		set_dma_mode(dma_channel, _config_write_dma_mode(host->id));
 
-		if(data->alin_buf){ /* need aline */
+		if(data->alin_buf){ /* need alignment */
 			memcpy(data->alin_buf,data->src,data->blocks* data->blocksize);
 			
 			set_dma_src_addr(dma_channel,
@@ -786,7 +786,7 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 	if (data) {
 		timeout = DATA_TRANSFER_TIMEOUT;
 
-		/* waite for DMA transfer complete */
+		/* wait for DMA transfer complete */
 		while (dma_started(host->dma_channel) && timeout--)
 			udelay(20);
 
@@ -850,8 +850,8 @@ static int owl_mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd,
 		}
 
 
-		/* wait for DAT0 busy status over.
-		 * when DAT0 is low level, busy
+		/* wait for the DAT0 busy status to end.
+		 * DAT0 low means busy
 		 */
 		if (dat0_busy_check) {
 			while ((readl(HOST_STATE(host)) &

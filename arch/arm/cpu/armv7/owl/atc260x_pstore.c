@@ -3,8 +3,9 @@
 #include <asm/arch/pmu.h>
 
 /* persistent storage
- * 本模块负责管理260x中几个不掉电/不复位的寄存器.
- * 因为要考虑N颗相似IC的兼容, 使用了比较繁琐的数据结构. */
+ * This module manages the few 260x registers that survive power-down and
+ * reset. The data structures are verbose because several similar IC
+ * variants have to be supported. */
 
 
 #ifndef __ffs /* 0-based, same as the one in kernel */
@@ -277,8 +278,8 @@ static const struct atc260x_pstore_fmt sc_atc2609a_pstore_fmt_tbl[] = {
 
 static const struct atc260x_pstore_fmt *_atc260x_pstore_get_fmt_desc(uint tag)
 {
-	/* 这样写而不是直接查表, 是为了size的优化,
-	 * 当 OWL_PMU_ID 是常量时就有差别了. */
+	/* Written this way instead of a direct table lookup to save space;
+	 * it makes a difference when OWL_PMU_ID is a constant. */
 	switch (OWL_PMU_ID) {
 	case OWL_PMU_ID_ATC2603A:
 		return &sc_atc2603a_pstore_fmt_tbl[tag];

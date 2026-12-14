@@ -53,8 +53,8 @@ enum owl_mux {
 	OWL_MUX_RESERVED,
 };
 
-/*some basic definitions, we want to use this data file in uboot*/
-/*so don't include kernel headfiles*/
+/*some basic definitions, we want to use this data file in U-Boot*/
+/*so don't include kernel headers*/
 #define ARRAY_SIZE(x) (sizeof(x) / sizeof((x)[0]))
 #define NULL ((void *)0)
 
@@ -2326,9 +2326,9 @@ const struct owl_pinmux_func atm7059_functions[] = {
 
 int atm7059_num_functions = ARRAY_SIZE(atm7059_functions);
 
-/******PAD SCHIMTT CONFIGURES*************************/
+/******PAD SCHMITT CONFIGURES*************************/
 
-/*refer to SPEC, schmitt trigger*/
+/*refer to the spec for the Schmitt trigger*/
 static unsigned int P_ETH_REF_CLK_schimtt_funcs[] = {
 	OWL_MUX_ETH_RMII,
 	OWL_MUX_ETH_SMII,

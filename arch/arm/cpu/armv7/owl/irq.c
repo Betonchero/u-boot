@@ -141,7 +141,7 @@ static inline void irq_set_target(int id)
 	clrsetbits_le32(addr, clr, set);
 }
 
-/* Acknowlege the Interrupt, (ICCEOIR) */
+/* Acknowledge the interrupt (ICCEOIR) */
 static inline void irq_ack(int irq)
 {
 	writel(irq, IRQ_ICCEOIR_ADDR);
@@ -174,7 +174,7 @@ void irq_install_handler(int irq, interrupt_handler_t handle_irq, void *data)
 		return;
 	}
 
-	/* overwrite if default isr, fist init */
+	/* overwrite if default isr, first init */
 	irq_handler[id].m_data = data;
 	irq_handler[id].m_func = handle_irq;
 	irq_handler[id].count = 0;

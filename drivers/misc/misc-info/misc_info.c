@@ -54,9 +54,8 @@ const char *mi_file[4]=
 /*
  * read storage
  *
- * 1.ret < 0  read fail
- * 2.ret >= 0 read success, ret is read length
- * 3.
+ * 1. ret < 0: read fail
+ * 2. ret >= 0: read success, ret is read length
  */
 int read_storage(void *buf, int start, int size)
 {
@@ -116,9 +115,8 @@ OUT:
 /*
  * write storage
  *
- * 1.ret < 0  write fail
- * 2.ret >= 0 write success, ret is write length
- * 3.
+ * 1. ret < 0: write fail
+ * 2. ret >= 0: write success, ret is write length
  */
 int write_storage(void *buf, int start, int size)
 {
@@ -234,9 +232,8 @@ static int blk_write(void *buf, unsigned int start, unsigned int blkcnt)
 /*
  * read storage
  *
- * 1.ret < 0  read fail
- * 2.ret >= 0 read success, ret is read length
- * 3.
+ * 1. ret < 0: read fail
+ * 2. ret >= 0: read success, ret is read length
  */
 int read_storage(void *buf, int start, int size)
 {
@@ -307,9 +304,8 @@ OUT_NULL:
 /*
  * write storage
  *
- * 1.ret < 0  write fail
- * 2.ret >= 0 write success, ret is write length
- * 3.
+ * 1. ret < 0: write fail
+ * 2. ret >= 0: write success, ret is write length
  */
 int write_storage(void *buf, int start, int size)
 {
@@ -393,9 +389,9 @@ OUT_NULL:
 /*
  * read misc info head
  *
- * 1.ret < 0  read fail
- * 2.ret == 0 read data invalid
- * 3.ret > 0  read success
+ * 1. ret < 0: read fail
+ * 2. ret == 0: read data invalid
+ * 3. ret > 0: read success
  */
 int read_mi_head(misc_info_head_t * head)
 {
@@ -447,9 +443,8 @@ OUT_NULL:
 /*
  * read misc info item
  *
- * 1.ret < 0  read fail
- * 2.ret > 0  read success, ret is read length
- *
+ * 1. ret < 0: read fail
+ * 2. ret > 0: read success, ret is read length
  */
 int read_mi_item(char *name, void *buf, unsigned int count)
 {
@@ -545,9 +540,8 @@ OUT_NULL:
 /*
  * write misc info item
  *
- * 1.ret < 0  write fail
- * 2.ret >= 0 write success, ret is write length
- *
+ * 1. ret < 0: write fail
+ * 2. ret >= 0: write success, ret is write length
  */
 int write_mi_item(char *name, void *buf, unsigned int count)
 {
@@ -639,8 +633,7 @@ int get_item_size(misc_info_head_t * head, char *name)
 /*
  * read misc info
  *
- * 1.the data is read to pc tool through USB.
- * 2.
+ * 1. the data is read by the PC tool over USB.
  */
 int read_misc_info(void *buf, unsigned int count)
 {
@@ -753,9 +746,9 @@ MALLOC_FAILED:
 /*
  * write misc info
  *
- * 1.the data is written from pc tool through USB.
- * 2.if the data is incomplete, write part of it.
- * 3.item will be merged, item with same name will override the old.
+ * 1. the data is written by the PC tool over USB.
+ * 2. if the data is incomplete, write part of it.
+ * 3. items are merged; an item with the same name overrides the old one.
  */
 int write_misc_info(void *buf, unsigned int count)
 {
@@ -798,7 +791,7 @@ int write_misc_info(void *buf, unsigned int count)
 
     head_length = sizeof(misc_info_head_t);
 	new_head = &new_misc->head;
-	new_data = (unsigned char *)new_misc + head_length;////!!!!(char *) is must, so easy to forget
+	new_data = (unsigned char *)new_misc + head_length;////!!!! the (char *) cast is required, easy to forget
 	PRINT_DBG("new_head 0x%p, new_data 0x%p\n",new_head,new_data);
 
     pack_item = packet->item;
@@ -808,7 +801,7 @@ int write_misc_info(void *buf, unsigned int count)
 	//parse packet
     while(pack_pos < packet->length)
 	{
-		//check packet data completable
+		//check that the packet data is complete
 		if(count < pack_pos + sizeof(packet_item_t) + pack_item->size){
 			PRINT_ERR("%s, line %d, pack_pos %d, sizeof(packet_item_t) %d, pack_item->size %d\n",
 			__FUNCTION__, __LINE__, pack_pos, sizeof(packet_item_t), pack_item->size);
@@ -817,7 +810,7 @@ int write_misc_info(void *buf, unsigned int count)
 		new_head->item_head[index].magic = pack_item->magic;
 		memcpy(new_head->item_head[index].name, pack_item->name, strnlen((char *)pack_item->name, sizeof(pack_item->name)));
 		new_head->item_head[index].size = pack_item->size;
-		new_head->item_head[index].offset = head_length + offset;//offset is from begining
+		new_head->item_head[index].offset = head_length + offset;//offset is from beginning
 		offset += new_head->item_head[index].size;
 		new_head->item_head[index].chk_sum = get_checksum((unsigned short *)pack_item->data, pack_item->size/2);
 		//copy
@@ -840,7 +833,7 @@ int write_misc_info(void *buf, unsigned int count)
 		goto OUT_END;
 	}
 	old_head = &old_misc->head;
-	old_data = (unsigned char *)old_misc + head_length;////!!!!(char *) is must, so easy to forget
+	old_data = (unsigned char *)old_misc + head_length;////!!!! the (char *) cast is required, easy to forget
 	if(old_head->magic != MISC_INFO_MAGIC || old_head->length > MISC_INFO_MAX_SIZE
 		|| old_head->item_num > MISC_INFO_MAX_ITEM_NUM){
 		PRINT_ERR("%s, line %d, magic 0x%x, length %d, item num %d\n", __FUNCTION__, __LINE__,

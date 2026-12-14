@@ -212,7 +212,7 @@ int owl_serial_getc_wait(struct owl_uart_dev *dev)
 
 
 /*------------------------------------------------------------------
- * UART the serial port
+ * UART serial port
  *-----------------------------------------------------------------*/
 static void owl_uboot_serial_setbrg(void)
 {

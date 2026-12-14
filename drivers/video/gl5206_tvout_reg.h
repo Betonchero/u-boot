@@ -186,13 +186,13 @@ extern "C" {
 /* bit[3:1]  Reserved */
 #define TVOUT_DDCR_TDACEN					(0x1 << 0)
 
-/* TVOUT_DCORCTL 变化*/
+/* TVOUT_DCORCTL changes */
 #define TVOUT_DCORCTL_CORAMP_MASK			(0xFFFF << 16)
 #define TVOUT_DCORCTL_CORAMP(x)				(((x) & 0xFFFF) << 16)
 #define TVOUT_DCORCTL_CORFREQ_MASK			(0xFFFF << 0)
 #define TVOUT_DCORCTL_CORFREQ(x)			(((x) & 0xFFFF) << 0)
 
-/* TVOUT_DRCR 变化*/
+/* TVOUT_DRCR changes */
 /* bit[31:21]  Reserved */
 #define TVOUT_DRCR_ROMTEN				(0x1 << 24)
 #define TVOUT_DRCR_ROMDAT_MASK				(0xFFFFFF << 0)

@@ -197,7 +197,7 @@ int lcd_enable(void)
 	tmp = tmp | ((yres - 1) << 16) | (xres - 1);
 	writel(tmp, LCDx_SIZE(lcd_id));
 
-	/*set timeing0*/
+	/*set timing0*/
 	tmp = readl(LCDx_TIM0(lcd_id));
 	/**tmp for preline*******/
 	tmp = 0x2a00;
@@ -209,11 +209,11 @@ int lcd_enable(void)
 		| (lde_inversion << 4);
 	writel(tmp, LCDx_TIM0(lcd_id));
 
-	/*set timeing1*/
+	/*set timing1*/
 	tmp = (hbp - 1) | ((hfp - 1) << 10) | ((hspw - 1) << 20);
 	writel(tmp, LCDx_TIM1(lcd_id));
 
-	/*set timeing2*/
+	/*set timing2*/
 	tmp = (vbp - 1) | ((vfp - 1) << 10) | ((vspw - 1) << 20);
 	writel(tmp, LCDx_TIM2(lcd_id));
 
@@ -227,11 +227,11 @@ int lcd_enable(void)
 	if (port_type == LCD_PORT_TYPE_CPU)
 		tmp |= (0x1 << 31);
 
-	/* rgb if, data width, video from de */
+	/* RGB interface, data width, video from DE */
 	tmp = tmp | (data_width << 16) | (0x2 << 6);
 	writel(tmp, LCDx_CTL(lcd_id));
 
-	/*we don't enable lcdc, let platform_enable_lcd to do the timing*/
+	/*we don't enable lcdc; let platform_enable_lcd set the timing*/
 	if (port_type == LCD_PORT_TYPE_LVDS)
 		lvds_init();
 
@@ -430,7 +430,7 @@ static int fdtdec_disable_lcd(void)
 	if (port_type == LCD_PORT_TYPE_LVDS)
 		lvds_close();
 
-/******pull down vsync /hsync / dclk pads**********/
+/******pull down vsync/hsync/dclk pads**********/
 /*	act_writel(0xc0, LCDx_TIM0(lcd_id));*/
 	tmp = readl(LCDx_TIM0(lcd_id));
 	tmp &= (~(0xf<<4));

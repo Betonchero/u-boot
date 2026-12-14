@@ -117,8 +117,8 @@ int pwm_config(int hwpwm, int duty_ns,
 		debug("pwm freq will be 375kHZ at most!\n");
 	}
 
-	/*pwm clk has a pre dividor of 64*/
-	/*so we should multi 64 first*/
+	/*pwm clk has a pre-divider of 64*/
+	/*so we should multiply by 64 first*/
 	pwm_clk_set(hwpwm, parent, rate << 6);
 
 	/*round up or down*/

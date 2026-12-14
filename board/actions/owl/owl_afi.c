@@ -1,5 +1,5 @@
 /*
-	actions firmware infomation ( para)
+	Actions firmware information (params)
 
 */
 
@@ -70,7 +70,7 @@ unsigned long owl_get_ddr_size(void)
 }
 
 
-/*cant use printf, the sequence is so inportant*/
+/*cannot use printf, the sequence is important*/
 int owl_afi_init(void)
 {
 #if 0

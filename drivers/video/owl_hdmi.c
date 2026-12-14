@@ -305,7 +305,7 @@ int hdmi_gen_audio_infoframe(struct hdmi_audio_settings *audio_general)
 
     }
     /* Down-mix Inhibits Flag and level shift value
-     *PB5: premitted or no information about Down-mix; 0dB level shift*/
+     *PB5: permitted or no information about Down-mix; 0dB level shift*/
     pkt[8] = (0x0 << 7) | (0x0 << 3);
 
     /* count checksum */

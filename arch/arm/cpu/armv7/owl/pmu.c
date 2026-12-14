@@ -144,7 +144,7 @@ static int _atc2603a_init(struct owl_pmu_config *atc260x_pmu_config)
 	dat = _atc2603a_reg_read(ATC2603A_CMU_DEVRST);
 	_atc2603a_reg_write(ATC2603A_CMU_DEVRST, dat | (0x1 << 9));
 
-	/* ethenet phy power down */
+	/* ethernet phy power down */
 	dat = _atc2603a_reg_read(ATC2603A_PHY_CONFIG);
 	_atc2603a_reg_write(ATC2603A_PHY_CONFIG, (dat & ~(0x3 << 12)) | (0x2 << 12));
 
@@ -358,7 +358,7 @@ static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 		_atc2603c_reg_write(ATC2603C_PMU_DC1_CTL1, val);
 		CHK_VERIFY_REG(ATC2603C_PMU_DC1_CTL1,val);
 	} else if(ic_ver > 0) {
-		/*dcdc 1 ic version B configutation*/
+		/*dcdc1 IC version B configuration*/
 		val = 0xe04f;
 		val |= atc260x_pmu_config->dcdc_cfgs[1] << 7;
 		_atc2603c_reg_write(ATC2603C_PMU_DC1_CTL0, val);
@@ -387,7 +387,7 @@ static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 		val |= (atc260x_pmu_config->dcdc_cfgs[2] & 0xf )<< 8;
 		printf("VERSION A:set val = 0x%x\n" , val);
 	} else if(ic_ver > 0) {
-		/*dcdc 2 ic version B configutation*/
+		/*dcdc2 IC version B configuration*/
 		val = 0x80aa;
 		if(atc260x_pmu_config->dcdc_cfgs[2] & 0xf0) {
 			val |=  ((atc260x_pmu_config->dcdc_cfgs[2] & 0xf0) >> 4) << 8;
@@ -498,7 +498,7 @@ static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 	alarm_wakeup = 0;
 	/* check suspend to S2 flag */
 	dat = _atc2603c_reg_read(ATC2603C_PMU_SYS_CTL3);
-	if(up_from_s4)  //如果发现是从S4状态起来的，就将S2状态位清除，走正常开机流程
+	if(up_from_s4)  // if we booted from S4, clear the S2 status bit and take the normal boot path
 	{
 		dat = dat & (~PMU_SYS_CTL3_FW_FLAG_S2);
 		_atc2603c_reg_write(ATC2603C_PMU_SYS_CTL3, dat);
@@ -546,7 +546,7 @@ static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 			return 1;
 		}
 	}
-	//setup wakup source.
+	//setup wakeup source.
 	dat = _atc2603c_reg_read(ATC2603C_PMU_SYS_CTL0);
 	dat &= (~(0x7ff<<5));
 	dat |= ((WAKEUP_SRC_RESET | WAKEUP_SRC_HDSW |
@@ -770,7 +770,7 @@ static int _atc2609a_init(struct owl_pmu_config *atc260x_pmu_config)
 		}
 	}
 
-	/* setup wakup source (reset/hdsw/onoff_l/wall/usb) */
+	/* setup wakeup source (reset/hdsw/onoff_l/wall/usb) */
 	dat = _atc2609a_reg_read(ATC2609A_PMU_SYS_CTL0);
 	dat &= (~(0x7ff<<5));
 	dat |= (1U<<15)|(1U<<14)|(1U<<13)|(1U<<7)|(1U<<6);

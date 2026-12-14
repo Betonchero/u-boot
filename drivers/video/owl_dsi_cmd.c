@@ -57,20 +57,20 @@ void send_short_cmd_1(int cmd, int singnal)
 /*
 
 
-2. 长包格式
+2. Long packet format
 	pakg[0] cmd
 	pakg[1] data1
 	pakg[2] data2
 	.       .
 	.       .
-	send_long_cmd(pakg, 4); 第一个参数是指针，第二个参数是传输个数
-	
-3. 短包格式
+	send_long_cmd(pakg, 4); the first argument is the pointer, the second is the number of bytes
+
+3. Short packet format
 	send_short_cmd(cmd);
-	exp： send_short_cmd(0x11);
-	
-4. 需要用到毫秒延时
-	mdelay(100); //100毫秒的延时
+	exp: send_short_cmd(0x11);
+
+4. Millisecond delays are needed
+	mdelay(100); // 100 ms delay
 */
 void send_cmd(void)
 {

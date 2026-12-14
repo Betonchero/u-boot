@@ -58,7 +58,7 @@ void spi_init(void)
 	
 	writel(3, &s->clkdiv);           /*set SPI_CLK=H_clk/(CLKDIV*2)*/
 
-	writel(0x00c0, &s->ctl);         /* select SPI 8bit mode 3 */
+	writel(0x00c0, &s->ctl);         /* select SPI 8-bit mode 3 */
 	writel(0xFFFFFFFF, &s->stat);    /* clear SPI status register */
 	setbits_le32(&s->ctl, 0x1 << 18);
 }

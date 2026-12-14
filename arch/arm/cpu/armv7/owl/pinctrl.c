@@ -422,8 +422,8 @@ static int pinctrl_set_function(
 
 		debug("pinctrl_set_function 22\n");
 
-/*we've done all the checkings. From now on ,we will set hardware.***/
-/*No more errors should happen, otherwise it will be hard to roll back*/
+/*we've done all the checks. From now on we program the hardware.***/
+/*No more errors should happen, otherwise rolling back is hard*/
 		mfpval = readl(MFP_CTL_REG(g->mfpctl_regnum));
 		mfpval &= (~g_mask);
 		mfpval |= g_val;
@@ -432,7 +432,7 @@ static int pinctrl_set_function(
 
 	debug("pinctrl_set_function 3\n");
 
-	/*check each pad of this group for schimtt info, */
+	/*check each pad of this group for Schmitt info, */
 	/*fill the group_schimtt_mask & group_schimtt_val*/
 	for (i = 0; i < g->padcnt; i++) {
 		int pad_num;
@@ -464,7 +464,7 @@ static int pinctrl_set_function(
 
 	debug("pinctrl_set_function 4\n");
 
-	/*set schimtt val*/
+	/*set Schmitt value*/
 	if (need_schimtt) {
 		u32 val;
 		u32 reg;
@@ -1021,7 +1021,7 @@ int pinctrl_init_f(void)
 	}
 	debug("pinctrl init f 2\n");
 
-	/*do the register again, cause we don't keep bss data*/
+	/*do the registration again, since we don't keep BSS data*/
 #if defined(CONFIG_ATM7059A)
 	ret = pinctrl_dev_register("atm7059a-pinctrl",
 						dev_node,
@@ -1074,7 +1074,7 @@ int pinctrl_init_r(void)
 	int dev_node;
 	int ret = 0;
 
-	/*clear the registered pinctrl_info, case we will do them again*/
+	/*clear the registered pinctrl_info, since we will do them again*/
 	memset(pinctrl_info, 0, sizeof(pinctrl_info));
 
 	dev_node = fdtdec_next_compatible(gd->fdt_blob,
@@ -1085,7 +1085,7 @@ int pinctrl_init_r(void)
 		return -1;
 	}
 
-	/*do the register again, cause we don't keep bss data*/
+	/*do the registration again, since we don't keep BSS data*/
 #if defined(CONFIG_ATM7059A)
 	ret = pinctrl_dev_register("atm7059a-pinctrl",
 						dev_node,

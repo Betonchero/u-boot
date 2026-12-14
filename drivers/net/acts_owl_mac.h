@@ -1,6 +1,6 @@
 
 /*
- * Ethenet pin control
+ * Ethernet pin control
  */
 #define RMII_TXD01_MFP_CTL0	(0x0 << 16)
 #define RMII_RXD01_MFP_CTL0	(0x0 << 8)
@@ -89,13 +89,13 @@
 #define EC_OPMODE_TTM (0x1 << 22)       /*transmit threshold mode */
 #define EC_OPMODE_SF  (0x1 << 21)       /*store and forward */
 #define EC_OPMODE_SPEED(x) (((x) & 0x3) << 16)  /*eth speed selection */
-#define EC_OPMODE_10M (0x1 << 17)       /* set when work on 10M, otherwise 100M */
+#define EC_OPMODE_10M (0x1 << 17)       /* set when running at 10M, otherwise 100M */
 #define EC_OPMODE_TR(x)    (((x) & 0x3) << 14)  /*threshold control bits */
 #define EC_OPMODE_ST  (0x1 << 13)       /*start or stop transmit command */
 #define EC_OPMODE_LP  (0x1 << 10)       /*loopback mode */
 #define EC_OPMODE_FD  (0x1 << 9)        /*full duplex mode */
 #define EC_OPMODE_PM  (0x1 << 7)        /*pass all multicast */
-#define EC_OPMODE_PR  (0x1 << 6)        /*prmiscuous mode */
+#define EC_OPMODE_PR  (0x1 << 6)        /*promiscuous mode */
 #define EC_OPMODE_IF  (0x1 << 4)        /*inverse filtering */
 #define EC_OPMODE_PB  (0x1 << 3)        /*pass bad frames */
 #define EC_OPMODE_HO  (0x1 << 2)        /*hash only filtering mode */
@@ -158,7 +158,7 @@ struct buffer_descriptor {
  */
 #define RXBD_STAT_OWN (0x1 << 31)
 #define RXBD_STAT_FF  (0x1 << 30)       /*filtering fail */
-#define RXBD_STAT_FL(x) (((x) >> 16) & 0x3FFF)  /* frame leng */
+#define RXBD_STAT_FL(x) (((x) >> 16) & 0x3FFF)  /* frame length */
 #define RXBD_STAT_ES  (0x1 << 15)       /* error summary */
 #define RXBD_STAT_DE  (0x1 << 14)       /* descriptor error */
 #define RXBD_STAT_RF  (0x1 << 11)       /* runt frame */
@@ -201,10 +201,10 @@ struct buffer_descriptor {
 #define TXBD_CTRL_SET  (0x1 << 27)      /* setup packet */
 #define TXBD_CTRL_AC   (0x1 << 26)      /* add crc disable */
 #define TXBD_CTRL_TER  (0x1 << 25)      /* transmit end of ring */
-#define TXBD_CTRL_TCH  (0x1 << 24)      /* second address chainded */
+#define TXBD_CTRL_TCH  (0x1 << 24)      /* second address chained */
 #define TXBD_CTRL_DPD  (0x1 << 23)      /* disabled padding */
-#define TXBD_CTRL_FT0  (0x1 << 22)      /* filtering type, togethor with 28bit */
-#define TXBD_CTRL_TBS2(x)  (((x) & 0x7FF) << 11)        /* buf2 size, no use here */
+#define TXBD_CTRL_FT0  (0x1 << 22)      /* filtering type, together with bit 28 */
+#define TXBD_CTRL_TBS2(x)  (((x) & 0x7FF) << 11)        /* buf2 size, unused here */
 #define TXBD_CTRL_TBS1(x)  ((x) & 0x7FF)        /* buf1 size */
 #define TXBD_CTRL_TBS1M (0x7FF)
 

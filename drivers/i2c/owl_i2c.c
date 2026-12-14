@@ -69,7 +69,7 @@
 #define I2C_CTL_EN				(0x1 << 7)
 /* Enable. When enable, reset the status machine to IDLE */
 #define I2C_CTL_AE				(0x1 << 8)
-/* Arbitor enable */
+/* Arbitrator enable */
 
 /* I2Cx_CLKDIV */
 #define I2C_CLKDIV_DIV_MASK	(0xff << 0)
@@ -456,16 +456,16 @@ int i2c_transfer(struct gs5203_i2c *i2c,
 	ulong timebase;
 
 #if 0
-	/*The internel register offset from 1 to 7 bytes */
+	/* The internal register offset is 1 to 7 bytes */
 	if ((addr_len < 1) | (addr_len > 7)) {
 		i2c_dbg("Accessing register valid\r\n");
 		result = I2C_NOK;
 		goto out;
 	}
 
-	/*Just support 1 byte slave addr ,
-	   Max to 7 byte register
-	   so the data_len <=120 byte
+	/* Only 1-byte slave addresses are supported,
+	 * with up to a 7-byte register offset,
+	 * so data_len <= 120 bytes
 	 */
 	if (data_len > 120) {
 		i2c_dbg("Required too much data\r\n");
@@ -482,7 +482,7 @@ int i2c_transfer(struct gs5203_i2c *i2c,
 
 	switch (cmd_type) {
 	case I2C_WRITE:
-		/*1, enable i2c ,not enable interrupt*/
+		/*1, enable i2c, do not enable interrupts*/
 		i2c_writel((u32)&i2c->ctl, 0x80);
 		/*2, write data count*/
 		i2c_writel((u32)&i2c->datcnt, data_len);
@@ -518,7 +518,7 @@ int i2c_transfer(struct gs5203_i2c *i2c,
 		break;
 
 	case I2C_READ:
-		/*1, enable i2c ,not enable interrupt*/
+		/*1, enable i2c, do not enable interrupts*/
 		i2c_writel((u32)&i2c->ctl, 0x80);
 		/*2, write data count*/
 		i2c_writel((u32)&i2c->datcnt, data_len);

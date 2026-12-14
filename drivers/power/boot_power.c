@@ -92,7 +92,7 @@ static unsigned int table_bat_percentage[11][2] =
 	{3677,10},
 };
 
-/*check whether the batter exits */
+/*check whether the battery exists */
 int is_battery_exist(void)
 {
 	int ret =  0;
@@ -114,7 +114,7 @@ int is_battery_exist(void)
 
 	exist = ret & PMU_CHARGER_CTL1_BAT_EXIST;
 
-	/* clear battery detect bit, otherwise cannot changer */
+	/* clear battery detect bit, otherwise the charger cannot work */
 	ret = atc260x_set_bits(pmu_charger_ctl1[OWL_PMU_ID],
 			PMU_CHARGER_CTL1_BAT_EXIST_EN, 0);
 	if (ret < 0)
@@ -130,7 +130,7 @@ int get_bat_voltage(int *volt)
 {
 	int ret =  0;
 
-	/*BATVADC have no enable bit, just read the register*/
+	/*BATVADC has no enable bit, just read the register*/
 	ret = atc260x_reg_read(pmu_batvadc[OWL_PMU_ID]);
 	if (ret < 0)
 		return ret;
@@ -181,7 +181,7 @@ void get_bat_capacity(int *cap,int bat_mv)
 int get_charge_plugin_status(int* wall_mv, int* vbus_mv)
 {
 	int ret;
-	int plug_stat = 0; /*default:no plug*/
+	int plug_stat = 0; /*default: no plug*/
 	ret = atc260x_reg_read(pmu_wallvadc[OWL_PMU_ID]);
 	if(ret >= 0)
 	{
@@ -226,9 +226,10 @@ int get_adaptor_type(int *type)
 	}
 }
 
-/* modifed @2015-10-13
- *in uboot .dts file, add gauge_id、gauge_bus_id、boot_cap_threshold three configuration items
- */		 
+/* modified 2015-10-13
+ * In the U-Boot .dts file, add three configuration items:
+ * gauge_id, gauge_bus_id, and boot_cap_threshold.
+ */ 
 void get_cfg_items(void)
 {
 	char *node_path[OWL_PMU_ID_CNT] = {"/spi@b0204000/atc2603a@00/atc260x-power"," ","/i2c@b0170000/atc2603c@65/atc260x-power"};
@@ -302,10 +303,10 @@ void check_power(void)
 		if(!support_minicharger())
 			return;
 		
-		if(is_battery_exist() <= 0)/*if there is plug,but battery don't exist,boot normally*/
+		if(is_battery_exist() <= 0)/*if there is a plug but no battery, boot normally*/
 			return;
-		/* modifed @2014-12-15
-		 * if battery exists && batv<3.3,we do not turn on backlight with usb plugging
+		/* modified 2014-12-15:
+		 * if battery exists && batv<3.3, we do not turn on the backlight when USB is plugged
 		 */
 		 if (charge_plugin_status == USB_PLUG)
 		 {
@@ -322,7 +323,7 @@ void check_power(void)
 			}	
 		 } 
 					
-		gd->flags |= GD_FLG_CHARGER ;    /*go to minicharger */
+		gd->flags |= GD_FLG_CHARGER ;    /*go to mini-charger */
 		if(gd->flags & 0x40000)
 			printf("========NOW go to the minicharger=========\n");
 		return;
@@ -344,8 +345,8 @@ void check_power(void)
 			}
 			
 			/*
-				change by tuhm @2015-03-03 
-				gauge_id: 0 default gague;1 hw_gauge
+				changed by tuhm 2015-03-03
+				gauge_id: 0 = default gauge, 1 = hw_gauge
 			*/
 			if(power_cfg_items.gauge_id == 1){
 				cap = hw_gauge_get_capacity(power_cfg_items.gauge_bus_id);
@@ -358,16 +359,16 @@ void check_power(void)
 			if(cap < power_cfg_items.boot_cap_threshold)
 			{
 				/* someone may request NOT TO enter mini-charger THIS TIME. */
-				/* although this can not be fulfilled, the flag should be clear. */
+				/* although this cannot be fulfilled, the flag should be cleared. */
 				atc260x_pstore_set(ATC260X_PSTORE_TAG_DIS_MCHRG, 0);
 
-				/*show the picture of low power ,then shutdown*/
+				/*show the low-power image, then shut down*/
 				gd->flags |= GD_FLG_LOWPOWER;
 				if((gd->flags & 0x80000) == 0x80000)
 					printf("low power,ready to shut down power...\n");
 			}
 		}
-		/* if the battery capacity isn't too low,boot normally with battery */
+		/* if the battery capacity isn't too low, boot normally on battery */
 		return;
 	}
 

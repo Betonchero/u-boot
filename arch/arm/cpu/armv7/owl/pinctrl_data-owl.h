@@ -33,7 +33,7 @@ enum owl_pinconf_pull {
  *	elements in .pads so we can iterate over that array
  * @mfpctl: fragment of mfp code
  * @gpiosw: gpio code for switch off pads
- * @schimtt: schmitt trigger setup code for this module
+ * @schimtt: Schmitt trigger setup code for this module
  */
 struct owl_group {
 	const char *name;
@@ -100,7 +100,7 @@ struct owl_pinconf_schimtt {
  * @gpio: The gpio number of the pad.
  * @pull: pull up/down reg, mask, and value.
  * @paddrv: pad drive strength info.
- * @schimtt: schimtt triger info.
+ * @schimtt: Schmitt trigger info.
  */
 struct owl_pinconf_pad_info {
 	int  pad;

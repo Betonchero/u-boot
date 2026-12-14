@@ -400,7 +400,7 @@ int parse_hdmi_vsdb(struct hdmi_edid *edid, unsigned char * pbuf,unsigned char s
 	if((pbuf[7]&0x80) == 1 )
 		index = index +2;
 
-	if(pbuf[index]&0x80)		//mandatary format support
+	if(pbuf[index]&0x80)		//mandatory format support
 	{
 		edid->Device_Support_VIC[VID1920x1080P_24_16VS9_3D_FP] = 1;
 		edid->Device_Support_VIC[VID1280x720P_50_16VS9_3D_FP] = 1;

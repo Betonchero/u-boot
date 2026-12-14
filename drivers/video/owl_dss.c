@@ -258,10 +258,10 @@ void de_hw_reset(void)
 }
 
 /* 
- * declk livider is not linear for ATM7059TC, ATM7059A and ATM9009A,
+ * declk divider is not linear for ATM7059TC, ATM7059A and ATM9009A,
  * so we need a table to get divider value,
- * while the index is divder*2, the value is register value,
- * the convertion is:
+ * while the index is divider*2, the value is register value,
+ * the conversion is:
  *  index   2   3   4   5   6   8   12   16   24
  *  value   0   1   2   3   4   5   6    7    8
  *  div 1  1.5 2  2.5   3   4   6    8    12
@@ -286,7 +286,7 @@ static void de_hw_clk_config(void)
     u32 declk1_div;
     u32 declk2_div;
     /****de clock set*******************/
-    /*de clk1 will be a little lower than nic clk*/
+    /*de clk1 will be a little lower than NIC clk*/
     nic_rate_hz = owl_get_nic_clk_rate();
     debug("nic clk rate = %d\n", target_declk1_hz);
 
@@ -319,7 +319,7 @@ static void de_hw_clk_config(void)
         return;
     }
 #if defined(CONFIG_ATM7059A) || defined(CONFIG_ATM7059TC)
-    /* div is multied by 2 */
+    /* div is multiplied by 2 */
     declk1_div = (source_hz * 2 + target_declk1_hz - 1) / target_declk1_hz;
     target_declk1_hz = source_hz * 2 / declk1_div;
 #else
@@ -332,7 +332,7 @@ static void de_hw_clk_config(void)
         target_declk2_hz = DECLK2_MAX;
 
 #if defined(CONFIG_ATM7059A) || defined(CONFIG_ATM7059TC)
-    /* div is multied by 2 */
+    /* div is multiplied by 2 */
     declk2_div = (source_hz * 2 + target_declk2_hz - 1) / target_declk2_hz;
     target_declk2_hz = source_hz * 2 / declk2_div;
 #else
@@ -378,7 +378,7 @@ static void de_hw_layer_config(struct owl_dss * dss,struct owl_display * display
         return;
     }
         
-    /***config de const scale parameter regist ***************/
+    /***config de const scale parameter register ***************/
     writel(0x00400000, VIDEOx_SCOEF0(layer_id));
     writel(0xFC3E07FF, VIDEOx_SCOEF1(layer_id));
     writel(0xFA3810FE, VIDEOx_SCOEF2(layer_id));
@@ -391,7 +391,7 @@ static void de_hw_layer_config(struct owl_dss * dss,struct owl_display * display
     /***begin config video_cfg register ***************/
     tmp = readl(VIDEOx_CFG(layer_id));
     
-    //config de crittical all ways off 
+    //config DE critical: always off 
     tmp &= ~(0x3 << 26);
     tmp |= (0x2 << 26);
     
@@ -611,10 +611,10 @@ int de_hw_init(void)
     }
     /*set noc priority */
     writel(0x0f, 0xb0500108);
-    /*DE out standing to 0x1f*/
+    /*DE outstanding to 0x1f*/
     writel(0x1f0000, 0xb02e000c);  
     
-    /*main display always on path 0 ,we need force open path 0 */
+    /*main display is always on path 0, so we must force path 0 open */
     if((readl(PATHx_CTL(0)) & PATH_CTL_PATH_ENABLE) == 0)
     {
     	writel(readl(PATHx_CTL(0)) | PATH_CTL_PATH_ENABLE |PATH_CTL_FCR, PATHx_CTL(0)); 

@@ -210,7 +210,7 @@ static int configure_cvbs(int current_vid)
 	writel(readl(CMU_TVOUTPLL) | CMU_TVOUTPLL_PLL1EN |
 		CMU_TVOUTPLL_TK0SS | CMU_TVOUTPLL_CVBS_PLL1FSS(0x4), CMU_TVOUTPLL);
 
-	/*eable cvbs output*/
+	/*enable cvbs output*/
 	writel(readl(TVOUT_EN) | TVOUT_EN_CVBS_EN, TVOUT_EN);
 
 }
@@ -253,7 +253,7 @@ static int fdtdec_get_cvbs_par(int *  bootable, int * bootvid)
 
 
 
-/**********************detecte cvbs status***********************************/
+/**********************detect cvbs status***********************************/
 int get_cvbs_state(void)
 {
     unsigned int status_val,boot_status;
