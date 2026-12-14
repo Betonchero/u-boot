@@ -275,10 +275,10 @@ struct pinctrl_dev_info {
 #define MAX_PINCTRL_DEV		2
 static struct pinctrl_dev_info pinctrl_info[MAX_PINCTRL_DEV] = {
 	[0] = {
-		.is_valid = -1,
+		.is_valid = false,
 	},
 	[1] = {
-		.is_valid = -1,
+		.is_valid = false,
 	},
 };
 
@@ -704,7 +704,7 @@ static struct pinctrl_dev_info *fdtdec_find_pinctrl_dev(int node)
 	int i;
 	for (i = 0; i < ARRAY_SIZE(pinctrl_info); i++) {
 		if (
-			(pinctrl_info[i].is_valid == -1) ||
+			(!pinctrl_info[i].is_valid) ||
 			(pinctrl_info[i].dev_node <= 0))
 			continue ;
 
@@ -719,7 +719,7 @@ static struct pinctrl_dev_info *find_pinctrl_dev_by_name(const char *name)
 {
 	int i;
 	for (i = 0; i < ARRAY_SIZE(pinctrl_info); i++) {
-		if (pinctrl_info[i].is_valid == -1)
+		if (!pinctrl_info[i].is_valid)
 			continue ;
 
 		if (!strcmp(pinctrl_info[i].name, name))
@@ -764,7 +764,7 @@ static int pinctrl_dev_register(const char *name,
 	for (i = 0; i < ARRAY_SIZE(pinctrl_info); i++) {
 		debug("pinctrl dev register 3\n");
 
-		if (pinctrl_info[i].is_valid == 1) {
+		if (pinctrl_info[i].is_valid) {
 			debug(
 				"pininfo %d: valid %d\n",
 				i, pinctrl_info[i].is_valid);

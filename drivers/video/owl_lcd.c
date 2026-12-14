@@ -20,6 +20,7 @@
 #include <asm/gpio.h>
 #include <asm/arch/sps.h>
 #include <asm/arch/sys_proto.h>
+#include <asm/arch/pinctrl.h>
 
 #include <common.h>
 #include <malloc.h>

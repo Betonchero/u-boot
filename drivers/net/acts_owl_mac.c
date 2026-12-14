@@ -492,8 +492,8 @@ static int owl_mac_parse_fdtdec(struct owl_mac_info *info)
 
 	owl_fdtdec_decode_gpio(gd->fdt_blob, node, "phy-power-gpios",&info->phy_power_gpio);
 	owl_fdtdec_decode_gpio(gd->fdt_blob, node, "phy-reset-gpios",&info->phy_reset_gpio);
-	printf("owl_mac_parse_fdtdec,power-gpio %d\n",info->phy_power_gpio.gpio,info->phy_power_gpio.flags);
-	printf("owl_mac_parse_fdtdec,reset-gpio %d\n",info->phy_reset_gpio.gpio,info->phy_reset_gpio.flags);
+	printf("owl_mac_parse_fdtdec,power-gpio %d flags %d\n",info->phy_power_gpio.gpio,info->phy_power_gpio.flags);
+	printf("owl_mac_parse_fdtdec,reset-gpio %d flags %d\n",info->phy_reset_gpio.gpio,info->phy_reset_gpio.flags);
 
 	return 0;
 }

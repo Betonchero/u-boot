@@ -19,6 +19,7 @@
 #include <asm/io.h>
 #include <asm/arch/pwm_backlight.h>
 #include <asm/gpio.h>
+#include <asm/arch/sys_proto.h>
 
 #include <common.h>
 #include <malloc.h>
@@ -540,7 +541,7 @@ void *hdmi_get_mode(struct hdmi_video_settings *settings)
  *     00:*1   01:*1.25 02:*1.5
  *
  * ***************************************************************/
-s32 hdmi_set_clk(int vid, int deep_color, int _3d)
+void hdmi_set_clk(int vid, int deep_color, int _3d)
 {
     
     switch (vid) {      
@@ -605,12 +606,12 @@ s32 hdmi_set_clk(int vid, int deep_color, int _3d)
     act_setl(1<<23, CMU_TVOUTPLL); 
 }
 
-void hdmi_phy_enable()
+void hdmi_phy_enable(void)
 {
 	writel((readl(HDMI_TX_2) | 0x00020f00), HDMI_TX_2);
 }
 
-s32 hdmi_set_tdms_ldo(int vid, int deep_color, int _3d)
+void hdmi_set_tdms_ldo(int vid, int deep_color, int _3d)
 {
 	int hdmi_tx_1_value = 0;
 	int hdmi_tx_2_value = 0;   
@@ -728,14 +729,15 @@ static void hdmi_disable_module(void)
     
 }
 
-void hdmi_enable_output(void)
+int hdmi_enable_output(void)
 {
     act_setl(TMDS_EODR0_TMDS_ENCEN, TMDS_EODR0);
     act_setl(HDMI_TX_2_REG_TX_PU(0xf), HDMI_TX_2);
     act_setl(HDMI_CR_ENABLEHDMI, HDMI_CR);
+    return 0;
 }
 
-void hdmi_disable_output(void)
+int hdmi_disable_output(void)
 {
 
     act_clearl(1<<23, CMU_TVOUTPLL); 
@@ -744,6 +746,7 @@ void hdmi_disable_output(void)
     act_clearl(HDMI_TX_2_REG_TX_RT_EN, HDMI_TX_2);
 
     act_clearl(HDMI_CR_ENABLEHDMI, HDMI_CR);
+    return 0;
 }
 
 /**********************************************************
@@ -1389,7 +1392,7 @@ static int fdtdec_get_hdmi_par(int *  bootable, int *  bootrotate, int * bootvid
 	        * bootvid = vid;
 	    } else {    	
 	    	* bootvid = -1; 
-	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, bootvid);
+	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
 	    }
     }
     return ret;
@@ -1409,7 +1412,6 @@ int read_usr_cfg_file(const char* file_name, char* buf)
     int dev = 0;
     int part = EXT4_CACHE_PART;
     int err;
-    int index=0;
     loff_t len;
     loff_t actread;
     const char* ifname;
@@ -1498,10 +1500,9 @@ int hdmi_init(void)
 {
     struct asoc_videomode *v_mode = NULL;
     struct hdmi_video_settings settings;
-    int i=0; 
     char buf[256]={0};
     char * bootargs ;
-    int bootable,bootrotate,bootvid,channel_invert,bit_invert,i2cb;
+    int bootable=0,bootrotate=0,bootvid=0,channel_invert=0,bit_invert=0,i2cb=0;
 
     struct hdmi_sink_info* psink_info = &sink_info;
     
@@ -1562,7 +1563,7 @@ int hdmi_init(void)
 		setenv("bootargs.add", buf);
 	    	
 		
-		HDMI_DRV_PRINT("[%s owl_display_register v_mode->mode %p settings.vid %d \n", __func__,v_mode->mode,settings.vid);
+		HDMI_DRV_PRINT("[%s owl_display_register v_mode->mode %p settings.vid %d \n", __func__,&v_mode->mode,settings.vid);
 	    owl_display_register(HDMI_DISPLAYER,"hdmi",&hdmi_ops, &(v_mode->mode),24,bootrotate);
 	}
 	

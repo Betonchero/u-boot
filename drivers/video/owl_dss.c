@@ -28,6 +28,11 @@
 #include <linux/list.h>
 #include <linux/fb.h>
 #include <asm/arch/owl_afi.h>
+#include <asm/arch/sys_proto.h>
+
+extern int hdmi_init(void);
+extern int cvbs_init(void);
+extern int owl_dsi_init(void);
 
 #define DISPLAY_LAYER_ID    0
 
@@ -311,7 +316,7 @@ static void de_hw_clk_config(void)
         clk_src_regval = 0x0;
         break;
     default:
-        return -1;
+        return;
     }
 #if defined(CONFIG_ATM7059A) || defined(CONFIG_ATM7059TC)
     /* div is multied by 2 */
@@ -359,16 +364,19 @@ static void de_hw_layer_config(struct owl_dss * dss,struct owl_display * display
     u32 tmp;
     u32 addr = 0;
     u32 xres, yres;
-    u32 xcor, ycor, output_w, output_h;
-    u32 x_off, y_off, input_w, input_h;
+    u32 xcor = 0, ycor = 0, output_w = 0, output_h = 0;
+    u32 x_off = 0, y_off = 0, input_w = 0, input_h = 0;
     u32 w_factor, h_factor;
 
     xres = display->mode->xres;
     yres = display->mode->yres;
     
-    do_arrange(dss,
+    if (do_arrange(dss,
         xres, yres, &xcor, &ycor, &output_w, &output_h,
-        &x_off, &y_off, &input_w, &input_h);
+        &x_off, &y_off, &input_w, &input_h)) {
+        printf("de: invalid arrange mode %d\n", dss->arrange);
+        return;
+    }
         
     /***config de const scale parameter regist ***************/
     writel(0x00400000, VIDEOx_SCOEF0(layer_id));
@@ -492,7 +500,7 @@ static void de_hw_path_config(struct owl_display * display,int channel_id)
         }else if(display->data_width==16){
             tmp |= 0x03;
         }
-#else if defined(CONFIG_ATM7059TC)
+#elif defined(CONFIG_ATM7059TC)
         tmp &= (~(7<<12));
         tmp &= (~(1<<8));
         if(display->data_width==18){
@@ -539,7 +547,7 @@ static void de_hw_output_config(struct owl_display * display,int * channel_id,in
         break;
     default:
         printf("de: not support yet\n");
-        return -1;
+        return;
     }
 	/* if this is default display */
 	if(dss.display && dss.display->display_id == display->display_id&&display->display_id!=TV_CVBS_DISPLAYER){
@@ -561,8 +569,8 @@ int de_hw_init(void)
 {
 	int i = 0;
     u32 tmp;
-    u32 channel_id = 0;
-    u32 layer_id = 0;
+    int channel_id = 0;
+    int layer_id = 0;
 
     debug("de hw init\n");
     
@@ -943,13 +951,11 @@ int owl_dss_remove(void)
 
 int fdtdec_get_fb_par(struct owl_dss * dss)
 {
-    int dev_node;
     int subnode;
     const char *arrange_name;
 	const char *def_display_name;
     int len;
     int bpp;
-    int temp;
 
     subnode = fdtdec_next_compatible(
         gd->fdt_blob, 0, COMPAT_ACTIONS_OWL_FRAMEBUFFER);
@@ -1195,8 +1201,7 @@ void *video_hw_init(void)
 	return NULL;
 #else
     static GraphicDevice ctfb;
-    const char *options;
-    unsigned int depth, freq, xres, yres;
+    unsigned int depth;
 
     printf("OWL VIDEO: video hw init\n");
 
@@ -1224,7 +1229,8 @@ void *video_hw_init(void)
     if (owl_dss_init(&dss))
         return NULL;
 
-    printf("owl_dss_init ok ,xres %d\n yres %d\n",xres,yres);
+    depth = dss.bytespp * 8;
+    printf("owl_dss_init ok ,xres %d\n yres %d\n",dss.img_w,dss.img_h);
 
     /* fill in Graphic device struct */
 
@@ -1277,10 +1283,10 @@ unsigned int get_owl_reserved_size(void)
 
 void kinfo_init(void)
 {
-    uint64_t addr, size, rsv_size;
+    uint64_t rsv_size;
     
     rsv_size = get_owl_reserved_size();
-    kinfo = (struct kernel_reserve_info *)(gd->ram_size - rsv_size);
+    kinfo = (struct kernel_reserve_info *)(uintptr_t)(gd->ram_size - rsv_size);
     printf("set kinfo addr = %p\n", kinfo);
 }
 /**********************/

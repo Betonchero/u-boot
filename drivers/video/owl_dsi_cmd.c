@@ -74,7 +74,6 @@ void send_short_cmd_1(int cmd, int singnal)
 */
 void send_cmd(void)
 {
-	char pakg[100];
 /*	
 	start_long_cmd();
 	pakg[0] = 0xbf; 

@@ -1,12 +1,14 @@
 #ifndef __GL520X_CVBS_H
 #define __GL520X_CVBS_H
 
-void print_cvbsreg();
-void cvbs_init();
-int cvbs_enable();
-void cvbs_disable();
+#include <linux/fb.h>
+
+void print_cvbsreg(void);
+void cvbs_init(void);
+int cvbs_enable(void);
+int cvbs_disable(void);
 extern struct display_ops cvbs_ops;
-extern struct fb_videomode1 cvbs_display_mode;
+extern struct fb_videomode cvbs_display_mode;
 
 /*enum __owl_tv_mode_t {	
     OWL_TV_MOD_PAL                 = 0,
@@ -22,32 +24,16 @@ extern struct fb_videomode1 cvbs_display_mode;
 #define CVBS_IN  	1
 #define CVBS_OUT	0
 
-struct fb_videomode1 {
-	const char *name;	/* optional */
-	int refresh;		/* optional */
-	int xres;
-	int yres;
-	int pixclock;
-	int left_margin;
-	int right_margin;
-	int upper_margin;
-	int lower_margin;
-	int hsync_len;
-	int vsync_len;
-	int sync;
-	int vmode;
-	int flag;
-	int vid;		/*optional*/
-};
-
 struct asoc_videomode{
 	int valid;
-	struct fb_videomode1 mode;
+	int vid;		/*optional*/
+	struct fb_videomode mode;
 };
 
 static const struct asoc_videomode cvbs_display_modes[] = {
 	[0] = {
 	       .valid = 1,
+	       .vid = OWL_TV_MOD_PAL,
 	       .mode = {
 			.name = "CVBS-PAL",
 			.refresh = 50,
@@ -63,11 +49,11 @@ static const struct asoc_videomode cvbs_display_modes[] = {
 			.sync = 0,
 			.vmode = FB_VMODE_INTERLACED,
 			.flag = FB_MODE_IS_STANDARD,
-			.vid = OWL_TV_MOD_PAL,
 			}
 	       },
 	[1] = {
 	       .valid = 1,
+	       .vid = OWL_TV_MOD_NTSC,
 	       .mode = {
 			.name = "CVBS-NTSC",
 			.refresh = 60,
@@ -83,7 +69,6 @@ static const struct asoc_videomode cvbs_display_modes[] = {
 			.sync = 0,
 			.vmode = FB_VMODE_INTERLACED,
 			.flag = FB_MODE_IS_STANDARD,
-			.vid = OWL_TV_MOD_NTSC,
 			}
 	       },
 };

@@ -9,6 +9,7 @@
 #include <asm/io.h>
 #include <asm/arch/pwm_backlight.h>
 #include <asm/gpio.h>
+#include <asm/arch/sys_proto.h>
 
 #include <common.h>
 #include <malloc.h>
@@ -68,9 +69,9 @@ static int valide_vid(int vid)
 
 }
 
-struct fb_videomode1 cvbs_display_mode;
+struct fb_videomode cvbs_display_mode;
 
-void print_cvbsreg()
+void print_cvbsreg(void)
 {
 	printf("\n\nfollowing list all tvout register's value!\n");
 	printf("register CMU_TVOUTPLL(0x%08x) value is 0x%08x\n",
@@ -196,7 +197,7 @@ static int configure_cvbs(int current_vid)
 }
 
 
- void cvbs_show_colorbar()
+ void cvbs_show_colorbar(void)
 {
 
 	configure_cvbs(OWL_TV_MOD_PAL);
@@ -244,7 +245,7 @@ static int fdtdec_get_cvbs_par(int *  bootable, int * bootvid)
 	        * bootvid = vid;
 	    } else {    	
 	    	* bootvid = OWL_TV_MOD_PAL; 
-	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, bootvid);
+	        printf("%s: not support %s ,we used default vid  = %d\n",__func__, resolution, *bootvid);
 	    }
     }
     return ret;
@@ -293,7 +294,6 @@ int cvbs_read_usr_cfg_file(const char* file_name, char* buf)
     int dev = 0;
     int part = EXT4_CACHE_PART;
     int err;
-    int index=0;
     loff_t len;
     loff_t actread;
     const char* ifname;
@@ -376,16 +376,13 @@ static int skip_atoi(char *s)
 
 
 
-void cvbs_init()
+void cvbs_init(void)
 {
 	
 
 	/*------------GET CONFIG FROM SETTING------------*/
-	char mode[64]={0};
 	char buf[256]={0};
-	const char* ntsc_mode = "S:720x480i-60";
-	int len = strlen(ntsc_mode);
-	int bootable,bootvid;
+	int bootable=0,bootvid=0;
 
 	printf("cvbs_init uboot\n");
 	if (fdtdec_get_cvbs_par(&bootable,&bootvid)) {
@@ -429,15 +426,15 @@ void cvbs_init()
 	 	 cvbs_display_mode = cvbs_display_modes[bootvid].mode;	
 		
 		/*------------CONFIG CVBS and ENABLE ------------*/
-		printf("configure_cvbs vid =%d\n",cvbs_display_mode.vid);
-		configure_cvbs(cvbs_display_mode.vid);	   
+		printf("configure_cvbs vid =%d\n",cvbs_display_modes[bootvid].vid);
+		configure_cvbs(cvbs_display_modes[bootvid].vid);	   
 		//cvbs_enable();
 	
 		owl_display_register(TV_CVBS_DISPLAYER,"cvbs",&cvbs_ops, &cvbs_display_mode,24,1);
 	}
 }
 
-int cvbs_enable()
+int cvbs_enable(void)
 {
 	writel(readl(TVOUT_EN) | TVOUT_EN_CVBS_EN, TVOUT_EN);
 	writel((readl(TVOUT_OCR) | TVOUT_OCR_DAC3 | TVOUT_OCR_INREN) &
@@ -445,10 +442,11 @@ int cvbs_enable()
 	return 0;
 }
 
-void cvbs_disable()
+int cvbs_disable(void)
 {
 	writel(readl(TVOUT_EN) &  ~TVOUT_EN_CVBS_EN, TVOUT_EN);
 	writel(readl(TVOUT_OCR) & ~(TVOUT_OCR_DAC3 | TVOUT_OCR_INREN), TVOUT_OCR);
+	return 0;
 }
 
 struct display_ops cvbs_ops = {

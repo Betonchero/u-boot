@@ -20,6 +20,8 @@
 #include <asm/gpio.h>
 #include <asm/cache.h>
 #include <asm/arch/sps.h>
+#include <asm/arch/sys_proto.h>
+#include <asm/arch/pinctrl.h>
 
 #include <common.h>
 #include <malloc.h>
@@ -198,8 +200,6 @@ void power_enable(void)
 
 static int dsihw_set_dsi_clk(void)
 {
-	u32 reg_val=0;
-
 	writel(dsi_par.reg_val.cmu_dsipll_clk, CMU_DSICLK);	
 
 	return 0;
@@ -381,7 +381,7 @@ static int allocate_buf(struct dma_addr *buf, u32 size, u32 bytes_align)
 	return 0;
 }
 
-void dsihw_send_long_packet(int data_type, int word_cnt, int * send_data, int trans_mode)
+void dsihw_send_long_packet(int data_type, int word_cnt, unsigned int * send_data, int trans_mode)
 {	
 	int tmp;
 	unsigned long *src_addr;
@@ -510,7 +510,6 @@ static int fdtdec_enable_dsi(void)
 
 static int fdtdec_disable_dsi(void)
 {
-	int ret;
 	struct pwm_backlight_data *pd;
 
 	pd = &dsi_par.pwm_bl_data;
@@ -530,8 +529,6 @@ int fdtdec_get_dsi_par(struct owl_dsi *par)
 {
 	int dev_node;
 	int mode_node;
-	int len;
-	const char *data_fmt_name;
 	struct fb_videomode *mode;
 
 	debug("fdtdec_get_dsi_par0\n");

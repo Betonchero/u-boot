@@ -25,7 +25,6 @@
 #include <fdt.h>
 #include <libfdt.h>
 
-#include <asm/arch/spi.h>
 #include <i2c.h>
 #include <asm/arch/pmu.h>
 #include <power/owl_power.h>
@@ -327,7 +326,7 @@ static void init_sgpio_init_status(void)
 
 static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 {
-	int dat, val, wakeup_flag, up_from_s4;
+	int dat, val, wakeup_flag, up_from_s4 = 0;
 	int rtc_h, rtc_ms;
 	unsigned long cpu_resume_fn_addr;
 	int ic_ver;
@@ -1039,7 +1038,7 @@ void vdd_core_init(struct owl_pmu_config *atc260x_pmu_config)
 		if(atc260x_pmu_config->pwm_config[i].pwm_val == 0)
 			continue;
 		
-		printf("pwm%d val=0x%x\n", i, atc260x_pmu_config->pwm_config[i].pwm_val);
+		printf("pwm%d val=0x%lx\n", i, atc260x_pmu_config->pwm_config[i].pwm_val);
 		
 		val = readl(CMU_DEVCLKEN1);
 		val |= 1 << (i + CMU_DEVCLKEN1_PWM0_EN);
@@ -1226,7 +1225,7 @@ int pmu_init(const void *blob)
 	pmu_config.pwm_config[2].mfp.no = fdtdec_get_int(blob, node, "pwm_config_2_no", 0);
 	for(ret = 0;ret < 3; ret++)
 	{
-		printf("pmu_config.pwm_config[%d].pwm_val = 0x%x\n", ret,pmu_config.pwm_config[ret].pwm_val);
+		printf("pmu_config.pwm_config[%d].pwm_val = 0x%lx\n", ret,pmu_config.pwm_config[ret].pwm_val);
 		printf("pmu_config.pwm_config[%d].mfp.shift = %d\n",ret,pmu_config.pwm_config[ret].mfp.shift);
 		printf("pmu_config.pwm_config[%d].mfp.mask = %d\n,",ret,pmu_config.pwm_config[ret].mfp.mask);
 		printf("pmu_config.pwm_config[%d].mfp.val = %d\n",ret,pmu_config.pwm_config[ret].mfp.val);

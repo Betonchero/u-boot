@@ -713,7 +713,7 @@ int read_misc_info(void *buf, unsigned int count)
 	packet->length = pack_length;
 	for(i=0; i<head->item_num; i++){
 		item->magic = head->item_head[i].magic;
-		memcpy(item->name, head->item_head[i].name, strlen(head->item_head[i].name));
+		memcpy(item->name, head->item_head[i].name, strnlen((char *)head->item_head[i].name, sizeof(head->item_head[i].name)));
 		item->size = head->item_head[i].size;
 		data_offset = head->item_head[i].offset - head_length;
 		memcpy(item->data, data + data_offset, item->size);
@@ -798,7 +798,7 @@ int write_misc_info(void *buf, unsigned int count)
 
     head_length = sizeof(misc_info_head_t);
 	new_head = &new_misc->head;
-	new_data = (char *)new_misc + head_length;////!!!!(char *) is must, so easy to forget
+	new_data = (unsigned char *)new_misc + head_length;////!!!!(char *) is must, so easy to forget
 	PRINT_DBG("new_head 0x%p, new_data 0x%p\n",new_head,new_data);
 
     pack_item = packet->item;
@@ -815,7 +815,7 @@ int write_misc_info(void *buf, unsigned int count)
 			break;
 		}
 		new_head->item_head[index].magic = pack_item->magic;
-		memcpy(new_head->item_head[index].name, pack_item->name, strlen(pack_item->name));
+		memcpy(new_head->item_head[index].name, pack_item->name, strnlen((char *)pack_item->name, sizeof(pack_item->name)));
 		new_head->item_head[index].size = pack_item->size;
 		new_head->item_head[index].offset = head_length + offset;//offset is from begining
 		offset += new_head->item_head[index].size;
@@ -840,7 +840,7 @@ int write_misc_info(void *buf, unsigned int count)
 		goto OUT_END;
 	}
 	old_head = &old_misc->head;
-	old_data = (char *)old_misc + head_length;////!!!!(char *) is must, so easy to forget
+	old_data = (unsigned char *)old_misc + head_length;////!!!!(char *) is must, so easy to forget
 	if(old_head->magic != MISC_INFO_MAGIC || old_head->length > MISC_INFO_MAX_SIZE
 		|| old_head->item_num > MISC_INFO_MAX_ITEM_NUM){
 		PRINT_ERR("%s, line %d, magic 0x%x, length %d, item num %d\n", __FUNCTION__, __LINE__,
@@ -865,7 +865,7 @@ int write_misc_info(void *buf, unsigned int count)
 
 			//copy data
 			//!!!old_misc->data is wrong
-			old_data = (char *)old_misc + old_head->item_head[i].offset;
+			old_data = (unsigned char *)old_misc + old_head->item_head[i].offset;
 			memcpy(new_data, old_data, old_head->item_head[i].size);
 			new_data += new_head->item_head[index].size;
 

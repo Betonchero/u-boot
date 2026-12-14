@@ -3,6 +3,7 @@
 #include <asm/arch/pmu.h>
 
 #include <libfdt.h>
+#include <fdtdec.h>
 #include <fdt_support.h>
 #include <asm/arch/gmp.h>
 #include <asm/io.h>
@@ -240,7 +241,7 @@ void get_cfg_items(void)
 	power_cfg_items.boot_cap_threshold  = fdtdec_get_int(blob, node, "boot_cap_threshold", 7);	
 }
 
-bool support_minicharger()
+bool support_minicharger(void)
 {
 	char *node_path[OWL_PMU_ID_CNT] = {"/spi@b0204000/atc2603a@00/atc260x-power"," ","/i2c@b0170000/atc2603c@65/atc260x-power"};
 	const void *blob = gd->fdt_blob;
@@ -362,7 +363,7 @@ void check_power(void)
 
 				/*show the picture of low power ,then shutdown*/
 				gd->flags |= GD_FLG_LOWPOWER;
-				if(gd->flags & 0x80000 == 0x80000)
+				if((gd->flags & 0x80000) == 0x80000)
 					printf("low power,ready to shut down power...\n");
 			}
 		}

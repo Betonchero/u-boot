@@ -184,7 +184,7 @@ extern int owl_dsi_init(void);
 
 /*owl_dsi.c*/
 
-extern void dsihw_send_long_packet(int data_type, int word_cnt, int * send_data, int trans_mode);
+extern void dsihw_send_long_packet(int data_type, int word_cnt, unsigned int * send_data, int trans_mode);
 extern void dsihw_send_short_packet(int data_type, int sp_data, int trans_mode);
 
 

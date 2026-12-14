@@ -120,7 +120,7 @@ struct hdmi_edid edid;
 #define VID1280x720P_50_16VS9_3D_FP   (VID1280x720P_50_16VS9  +0x80)
 #define VID1280x720P_60_16VS9_3D_FP   (VID1280x720P_60_16VS9  +0x80)
 
-static int ddc_read(char segment_index, char segment_offset, char * pbuf)
+static int ddc_read(char segment_index, char segment_offset, unsigned char * pbuf)
 {
 	int ret;
 	int retry_num = 0;
