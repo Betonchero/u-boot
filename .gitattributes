@@ -1,0 +1,16 @@
+# Normalize text files to LF in the working tree and the repository.
+* text=auto eol=lf
+
+# Binary artifacts that must keep their exact bytes.
+*.bin binary
+*.dtb binary
+*.dtbo binary
+*.img binary
+*.gz binary
+*.bz2 binary
+*.xz binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary

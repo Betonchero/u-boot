@@ -498,7 +498,7 @@ static int _atc2603c_init(struct owl_pmu_config *atc260x_pmu_config)
 	alarm_wakeup = 0;
 	/* check suspend to S2 flag */
 	dat = _atc2603c_reg_read(ATC2603C_PMU_SYS_CTL3);
-	if(up_from_s4)  //Èç¹û·¢ÏÖÊÇ´ÓS4×´Ì¬ÆğÀ´µÄ£¬¾Í½«S2×´Ì¬Î»Çå³ı£¬×ßÕı³£¿ª»úÁ÷³Ì
+	if(up_from_s4)  //å¦‚æœå‘ç°æ˜¯ä»S4çŠ¶æ€èµ·æ¥çš„ï¼Œå°±å°†S2çŠ¶æ€ä½æ¸…é™¤ï¼Œèµ°æ­£å¸¸å¼€æœºæµç¨‹
 	{
 		dat = dat & (~PMU_SYS_CTL3_FW_FLAG_S2);
 		_atc2603c_reg_write(ATC2603C_PMU_SYS_CTL3, dat);

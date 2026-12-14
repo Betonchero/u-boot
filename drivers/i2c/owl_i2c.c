@@ -80,15 +80,15 @@
 #define I2C_STAT_RACK			(0x1 << 0)
 /* Receive ACK or NACK when transmit data or address */
 #define I2C_STAT_BEB			(0x1 << 1)
-/* IRQ Pending Bit, Write ¡°1¡± to clear this bit */
+/* IRQ Pending Bit, Write â€œ1â€ to clear this bit */
 #define I2C_STAT_IRQP			(0x1 << 2)
-/* IRQ Pending Bit, Write ¡°1¡± to clear this bit */
+/* IRQ Pending Bit, Write â€œ1â€ to clear this bit */
 #define I2C_STAT_LAB			(0x1 << 3)
-/* Lose arbitration bit, Write ¡°1¡± to clear this bit */
+/* Lose arbitration bit, Write â€œ1â€ to clear this bit */
 #define I2C_STAT_STPD			(0x1 << 4)
-/* Stop detect bit, Write ¡°1¡± to clear this bit */
+/* Stop detect bit, Write â€œ1â€ to clear this bit */
 #define I2C_STAT_STAD			(0x1 << 5)
-/* Start detect bit, Write ¡°1¡± to clear this bit */
+/* Start detect bit, Write â€œ1â€ to clear this bit */
 #define I2C_STAT_BBB			(0x1 << 6)
 /* Bus busy bit */
 #define I2C_STAT_TCB			(0x1 << 7)

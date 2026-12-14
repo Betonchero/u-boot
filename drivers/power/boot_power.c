@@ -227,7 +227,7 @@ int get_adaptor_type(int *type)
 }
 
 /* modifed @2015-10-13
- *in uboot .dts file, add gauge_id°¢gauge_bus_id°¢boot_cap_threshold three configuration items
+ *in uboot .dts file, add gauge_id„ÄÅgauge_bus_id„ÄÅboot_cap_threshold three configuration items
  */		 
 void get_cfg_items(void)
 {

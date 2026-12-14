@@ -54,13 +54,13 @@ struct owl_pmu_config {
 		//int ic_type;
 };
 
-/* PMU ÀàÐÍ */
+/* PMU ç±»åž‹ */
 #define OWL_PMU_ID_ATC2603A    0
 #define OWL_PMU_ID_ATC2603B    1
 #define OWL_PMU_ID_ATC2603C    2
 #define OWL_PMU_ID_CNT		3
 
-/* ¸ù¾Ý°åÐÍÅäÖÃµÃ³öPMUÀàÐÍµÄ¶¨Òå, ´úÂëÖÐÇëÍ³Ò»Ê¹ÓÃºêOWL_PMU_ID */
+/* æ ¹æ®æ¿åž‹é…ç½®å¾—å‡ºPMUç±»åž‹çš„å®šä¹‰, ä»£ç ä¸­è¯·ç»Ÿä¸€ä½¿ç”¨å®OWL_PMU_ID */
 #if defined(CONFIG_ATC2603A)
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603A
 #elif defined(CONFIG_ATC2603C)
@@ -68,7 +68,7 @@ struct owl_pmu_config {
 #elif defined(CONFIG_ATC2603B)
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603B
 #else
-/* Ô­±¾Ïë´ÓafinfoÄÇ±ßÄÃµÄ, µ«ÊÇÄÇÑù»áÊ¹SPL±ä´ó³¬ÏÞ, ¹Ê»¹ÊÇÏÈ¶¨ËÀ. */
+/* åŽŸæœ¬æƒ³ä»Žafinfoé‚£è¾¹æ‹¿çš„, ä½†æ˜¯é‚£æ ·ä¼šä½¿SPLå˜å¤§è¶…é™, æ•…è¿˜æ˜¯å…ˆå®šæ­». */
 #define OWL_PMU_ID   OWL_PMU_ID_ATC2603C /*(afinfo->pmu_id)*/
 #endif
 
@@ -85,22 +85,22 @@ extern int atc260x_set_bits(unsigned int reg, unsigned short mask, unsigned shor
 extern int atc260x_get_version(void);
 
 /* for persistent storage */
-/* Í³Ò»¹ÜÀí260xÖÐ¼¸¸ö²»µôµç/²»¸´Î»µÄFWÓÃ¼Ä´æÆ÷, ±ÜÃâ¹ý¶È×ÔÓÉ·ÖÅäÔì³ÉÎÊÌâ. */
-/* ²»Í¬µÄPMICÖÐ¸÷¸öÓòµÄ·ÖÅäÎ»ÖÃÊÇ²»Í¬µÄ, ½¨ÒéÍ³Ò»Ê¹ÓÃÕâÌ×½Ó¿Ú, ¸÷×Ô´¦Àí»á´øÀ´²»±ØÒªµÄÂé·³. */
+/* ç»Ÿä¸€ç®¡ç†260xä¸­å‡ ä¸ªä¸æŽ‰ç”µ/ä¸å¤ä½çš„FWç”¨å¯„å­˜å™¨, é¿å…è¿‡åº¦è‡ªç”±åˆ†é…é€ æˆé—®é¢˜. */
+/* ä¸åŒçš„PMICä¸­å„ä¸ªåŸŸçš„åˆ†é…ä½ç½®æ˜¯ä¸åŒçš„, å»ºè®®ç»Ÿä¸€ä½¿ç”¨è¿™å¥—æŽ¥å£, å„è‡ªå¤„ç†ä¼šå¸¦æ¥ä¸å¿…è¦çš„éº»çƒ¦. */
 enum {
-	ATC260X_PSTORE_TAG_REBOOT_ADFU = 0,     /* ÖØÆô½øADFU±êÖ¾. */
-	ATC260X_PSTORE_TAG_REBOOT_RECOVERY,     /* ÖØÆô½ørecovery±êÖ¾. */
-	ATC260X_PSTORE_TAG_FW_S2,               /* Èí¼þS2±êÖ¾ */
-	ATC260X_PSTORE_TAG_DIS_MCHRG,           /* ÖØÆô²»½ømini_charger */
-	ATC260X_PSTORE_TAG_RTC_MSALM,           /* RTC Alarm ±¸·ÝÇø, reboot/suspend»áÓÃµ½. */
-	ATC260X_PSTORE_TAG_RTC_HALM,            /* RTC Alarm ±¸·ÝÇø */
-	ATC260X_PSTORE_TAG_RTC_YMDALM,          /* RTC Alarm ±¸·ÝÇø */
-	ATC260X_PSTORE_TAG_GAUGE_CAP,           /* ±£´æÈíµçÁ¿¼ÆµçÁ¿ (8bits) */
-	ATC260X_PSTORE_TAG_GAUGE_BAT_RES,       /* ±£´æÈíµçÁ¿¼ÆÍÆËãµÄµç³ØÄÚ×è (16bits) */
-	ATC260X_PSTORE_TAG_GAUGE_ICM_EXIST,     /* µçÁ¿¼ÆÊÇ·ñÊ¹ÓÃICM¹¦ÄÜ (1bit) */
-	ATC260X_PSTORE_TAG_GAUGE_SHDWN_TIME,    /* ±£´æ¹Ø»úÊ±¼ä,µçÁ¿¼ÆÄÚ²¿Ê¹ÓÃ (31bits) */
-	ATC260X_PSTORE_TAG_GAUGE_S2_CONSUMP,    /* µçÁ¿¼ÆÓÃ, ¼ÇÂ¼S2ÆÚ¼äµÄ¹¦ºÄ. (6bits) */
-	ATC260X_PSTORE_TAG_GAUGE_CLMT_RESET,    /* µçÁ¿¼ÆÓÃ, coulomb_meter¸´Î»±ê¼Ç (1bit) */
+	ATC260X_PSTORE_TAG_REBOOT_ADFU = 0,     /* é‡å¯è¿›ADFUæ ‡å¿—. */
+	ATC260X_PSTORE_TAG_REBOOT_RECOVERY,     /* é‡å¯è¿›recoveryæ ‡å¿—. */
+	ATC260X_PSTORE_TAG_FW_S2,               /* è½¯ä»¶S2æ ‡å¿— */
+	ATC260X_PSTORE_TAG_DIS_MCHRG,           /* é‡å¯ä¸è¿›mini_charger */
+	ATC260X_PSTORE_TAG_RTC_MSALM,           /* RTC Alarm å¤‡ä»½åŒº, reboot/suspendä¼šç”¨åˆ°. */
+	ATC260X_PSTORE_TAG_RTC_HALM,            /* RTC Alarm å¤‡ä»½åŒº */
+	ATC260X_PSTORE_TAG_RTC_YMDALM,          /* RTC Alarm å¤‡ä»½åŒº */
+	ATC260X_PSTORE_TAG_GAUGE_CAP,           /* ä¿å­˜è½¯ç”µé‡è®¡ç”µé‡ (8bits) */
+	ATC260X_PSTORE_TAG_GAUGE_BAT_RES,       /* ä¿å­˜è½¯ç”µé‡è®¡æŽ¨ç®—çš„ç”µæ± å†…é˜» (16bits) */
+	ATC260X_PSTORE_TAG_GAUGE_ICM_EXIST,     /* ç”µé‡è®¡æ˜¯å¦ä½¿ç”¨ICMåŠŸèƒ½ (1bit) */
+	ATC260X_PSTORE_TAG_GAUGE_SHDWN_TIME,    /* ä¿å­˜å…³æœºæ—¶é—´,ç”µé‡è®¡å†…éƒ¨ä½¿ç”¨ (31bits) */
+	ATC260X_PSTORE_TAG_GAUGE_S2_CONSUMP,    /* ç”µé‡è®¡ç”¨, è®°å½•S2æœŸé—´çš„åŠŸè€—. (6bits) */
+	ATC260X_PSTORE_TAG_GAUGE_CLMT_RESET,    /* ç”µé‡è®¡ç”¨, coulomb_meterå¤ä½æ ‡è®° (1bit) */
 	ATC260X_PSTORE_TAG_RESUME_ADDR,         /* S2 resume address (low 32bit) */
 	ATC260X_PSTORE_TAG_NUM
 };

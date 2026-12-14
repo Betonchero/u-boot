@@ -3,8 +3,8 @@
 #include <asm/arch/pmu.h>
 
 /* persistent storage
- * ±¾Ä£¿é¸ºÔğ¹ÜÀí260xÖĞ¼¸¸ö²»µôµç/²»¸´Î»µÄ¼Ä´æÆ÷.
- * ÒòÎªÒª¿¼ÂÇN¿ÅÏàËÆICµÄ¼æÈİ, Ê¹ÓÃÁË±È½Ï·±ËöµÄÊı¾İ½á¹¹. */
+ * æœ¬æ¨¡å—è´Ÿè´£ç®¡ç†260xä¸­å‡ ä¸ªä¸æ‰ç”µ/ä¸å¤ä½çš„å¯„å­˜å™¨.
+ * å› ä¸ºè¦è€ƒè™‘Né¢—ç›¸ä¼¼ICçš„å…¼å®¹, ä½¿ç”¨äº†æ¯”è¾ƒç¹ççš„æ•°æ®ç»“æ„. */
 
 
 #ifndef __ffs /* 0-based, same as the one in kernel */
@@ -277,8 +277,8 @@ static const struct atc260x_pstore_fmt sc_atc2609a_pstore_fmt_tbl[] = {
 
 static const struct atc260x_pstore_fmt *_atc260x_pstore_get_fmt_desc(uint tag)
 {
-	/* ÕâÑùĞ´¶ø²»ÊÇÖ±½Ó²é±í, ÊÇÎªÁËsizeµÄÓÅ»¯,
-	 * µ± OWL_PMU_ID ÊÇ³£Á¿Ê±¾ÍÓĞ²î±ğÁË. */
+	/* è¿™æ ·å†™è€Œä¸æ˜¯ç›´æ¥æŸ¥è¡¨, æ˜¯ä¸ºäº†sizeçš„ä¼˜åŒ–,
+	 * å½“ OWL_PMU_ID æ˜¯å¸¸é‡æ—¶å°±æœ‰å·®åˆ«äº†. */
 	switch (OWL_PMU_ID) {
 	case OWL_PMU_ID_ATC2603A:
 		return &sc_atc2603a_pstore_fmt_tbl[tag];
