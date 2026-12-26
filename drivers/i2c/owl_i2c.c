@@ -397,7 +397,7 @@ static struct gs5203_i2c *get_i2c_base(void)
 int i2c_set_bus_num(unsigned int bus)
 {
 	struct gs5203_i2c *i2c;
-	static int speed = 0x10;
+	u32 speed = (bus == 3) ? 0x47 : 0x10;
 	/*set i2c clock, speed=0x3f : 100k ; speed=0x10 : 400k*/
 
 	if ((bus < 0) || (bus >= 4)) {
@@ -415,7 +415,6 @@ int i2c_set_bus_num(unsigned int bus)
 
 	i2c = get_i2c_base();
 
-	/*set i2c speed100k*/
 	writel(speed, &i2c->clkdiv);
 
 	return 0;
@@ -522,17 +521,24 @@ int i2c_transfer(struct gs5203_i2c *i2c,
 		i2c_writel((u32)&i2c->ctl, 0x80);
 		/*2, write data count*/
 		i2c_writel((u32)&i2c->datcnt, data_len);
-		/*3, write slave addr*/
-		i2c_writel((u32)&i2c->txdat, (chip << 1));
-		/*4, write register addr*/
-		for (i = 0; i < addr_len; i++)
-			i2c_writel((u32)&i2c->txdat, addr[i]);
-		/*5, write slave addr | read_flag*/
-		i2c_writel((u32)&i2c->txdat, (chip << 1) | I2C_READ);
-		/*6, write fifo command */
-		i2c_cmd = I2C_CMD_X | I2C_CMD_RBE | I2C_CMD_NS \
-			| I2C_CMD_SAS(sizeof(chip)) |\
-			I2C_CMD_AS(sizeof(chip) + addr_len);
+		if (addr_len == 0) {
+			/* plain read transaction without an internal address */
+			i2c_writel((u32)&i2c->txdat, (chip << 1) | I2C_READ);
+			i2c_cmd = I2C_CMD_X | I2C_CMD_NS |
+				I2C_CMD_AS(sizeof(chip));
+		} else {
+			/*3, write slave addr*/
+			i2c_writel((u32)&i2c->txdat, (chip << 1));
+			/*4, write register addr*/
+			for (i = 0; i < addr_len; i++)
+				i2c_writel((u32)&i2c->txdat, addr[i]);
+			/*5, write slave addr | read_flag*/
+			i2c_writel((u32)&i2c->txdat, (chip << 1) | I2C_READ);
+			/*6, write fifo command */
+			i2c_cmd = I2C_CMD_X | I2C_CMD_RBE | I2C_CMD_NS \
+				| I2C_CMD_SAS(sizeof(chip)) |\
+				I2C_CMD_AS(sizeof(chip) + addr_len);
+		}
 		i2c_writel((u32)&i2c->cmd, i2c_cmd);
 
 		/* wait command complete */
@@ -671,7 +677,7 @@ int i2c_write(uchar chip, uchar addr, u32 alen, uchar *buffer, u32 len)
 	i2c = get_i2c_base();
 	ret = i2c_transfer(i2c, I2C_WRITE, chip, &addr, alen, buffer, len);
 	if (ret != 0) {
-		debug("I2c read: failed %d\n", ret);
+		debug("I2c write: failed %d\n", ret);
 		return 1;
 	}
 	return 0;

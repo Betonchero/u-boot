@@ -124,6 +124,8 @@ static int ddc_read(char segment_index, char segment_offset, unsigned char * pbu
 {
 	int ret;
 	int retry_num = 0;
+	int i;
+	unsigned char off;
 
 	I2C_SET_BUS(ibus);
 	
@@ -136,22 +138,23 @@ retry:
 
 	debug("%s, retry = %d\n", __func__, retry_num);
 
-	/* set segment index */
-	ret = i2c_write(HDMI_DDC_ADDR, segment_index, 1, NULL, 0);
-	/*
-	 * skip return value checking, because this command has no ACK,
-	 * but u-boot i2c framework will return ERROR
-	 */
+	/* set segment index; monitors NAK this dummy write for segment 0 */
+	if (segment_index != 0) {
+		ret = i2c_write(HDMI_DDC_ADDR, segment_index, 1, NULL, 0);
+	}
 
-	/* read data */
-	ret = i2c_read(DDC_EDID_ADDR, segment_offset, 1, pbuf, 128);
-	if (ret < 0) {
-		debug("%s, fail to read EDID data(%d)\n", __func__, ret);
-		goto retry;
+	/* read data in 64-byte chunks */
+	for (i = 0; i < 128; i += 64) {
+		off = (unsigned char)segment_offset + i;
+		ret = i2c_read(DDC_EDID_ADDR, off, 1, pbuf + i, 64);
+		if (ret != 0) {
+			debug("%s, fail to read EDID data(%d)\n", __func__, ret);
+			goto retry;
+		}
 	}
 	debug("%s, finished\n", __func__);
 
-	return ret;
+	return 0;
 }
 
 static int get_edid_data(unsigned char block,unsigned char *buf)
@@ -395,10 +398,13 @@ int parse_hdmi_vsdb(struct hdmi_edid *edid, unsigned char * pbuf,unsigned char s
 
 	if((pbuf[7]&0x20) == 0 )
 		return 0;
-	if((pbuf[7]&0x40) == 1 )
+	if(pbuf[7]&0x40)
 		index = index +2;
-	if((pbuf[7]&0x80) == 1 )
+	if(pbuf[7]&0x80)
 		index = index +2;
+
+	if(index + 1 >= size)
+		return 0;
 
 	if(pbuf[index]&0x80)		//mandatory format support
 	{
@@ -480,10 +486,13 @@ int parse_edid(struct hdmi_edid *edid)
 	    }
 	    for( i = 1 ; i <= BlockCount ; i++ )
 	    {
-	        get_edid_data(i, edid->EDID_Buf) ;  
+	        if( get_edid_data(i, edid->EDID_Buf) != 0)
+	        {
+	        	break;
+	        }
 	        if( edid_checksum(i, edid->EDID_Buf)!= 0)
 	        {
-	        	return 0;
+	        	break;
 	        }
 
 			if((edid->EDID_Buf[0x80*i+0]==2)/*&&(edid->EDID_Buf[0x80*i+1]==1)*/)
