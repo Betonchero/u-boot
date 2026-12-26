@@ -14,7 +14,7 @@
 #define ETH_MAC_LEN 6
 #define ETH_CRC_LEN 4
 
-#define RX_RING_SIZE 1 //PKTBUFSRX
+#define RX_RING_SIZE 16
 #define RX_RING_MOD_MASK  (RX_RING_SIZE - 1)
 #define TX_RING_SIZE 1
 #define TX_RING_MOD_MASK (TX_RING_SIZE - 1)

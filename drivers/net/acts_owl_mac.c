@@ -261,6 +261,7 @@ static int owl_mac_hardware_init(struct eth_device *dev)
 	}while(readl(MAC_CSR0) & EC_BMODE_SWR);
 	if(tmp > OWL_MAC_SWRESET_TIMEOUT)
 		printf("warning:MAC reset error 0x%x\n",readl(MAC_CSR0));
+	writel(readl(MAC_CSR0) | EC_BMODE_DSL(3), MAC_CSR0);
 	writel(readl(MAC_CTRL) & (~(EC_MACCTRL_RSIS)), MAC_CTRL);
 	writel(readl(MAC_CTRL) | EC_MACCTRL_RCPS, MAC_CTRL);
 	writel((readl(MAC_CSR10) & REG_CLEAR)| MII_MNG_OPCODE(MII_OP_CDS), MAC_CSR10);
