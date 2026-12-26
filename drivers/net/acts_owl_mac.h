@@ -141,6 +141,13 @@
 #define EC_MACCTRL_SSDC(x) (((x) & 0xF) << 4) /*SMII SYNC delay half cycle */
 #define EC_MACCTRL_RCPS (0x1 << 1)      /*REF_CLK phase select */
 #define EC_MACCTRL_RSIS (0x1 << 0)      /*RMII or SMII interface select bit */
+
+#define EC_CACHETHR_CPTL(x) (((x) & 0xFF) << 24)
+#define EC_CACHETHR_CRTL(x) (((x) & 0xFF) << 16)
+#define EC_CACHETHR_PQT(x)  ((x) & 0xFFFF)
+#define EC_FIFOTHR_FPTL(x)  (((x) & 0xFFFF) << 16)
+#define EC_FIFOTHR_FRTL(x)  ((x) & 0xFFFF)
+#define EC_FLOWCTRL_ENALL   (0x1F << 27)
 #define MAC_CTRL_RMII (0x0)  /* use rmii */
 
 /*

@@ -262,7 +262,7 @@ static int owl_mac_hardware_init(struct eth_device *dev)
 	if(tmp > OWL_MAC_SWRESET_TIMEOUT)
 		printf("warning:MAC reset error 0x%x\n",readl(MAC_CSR0));
 	writel(readl(MAC_CTRL) & (~(EC_MACCTRL_RSIS)), MAC_CTRL);
-	writel(readl(MAC_CTRL) & (~(EC_MACCTRL_RCPS)), MAC_CTRL);
+	writel(readl(MAC_CTRL) | EC_MACCTRL_RCPS, MAC_CTRL);
 	writel((readl(MAC_CSR10) & REG_CLEAR)| MII_MNG_OPCODE(MII_OP_CDS), MAC_CSR10);
 
 	writel(owl_info->rx_bd_paddr, MAC_CSR3);
@@ -272,6 +272,10 @@ static int owl_mac_hardware_init(struct eth_device *dev)
 	writel(readl(MAC_CSR6) & ~EC_OPMODE_PR, MAC_CSR6);
 
 	writel(0x004e0000, MAC_CSR11);
+	writel(EC_CACHETHR_CPTL(0x0) | EC_CACHETHR_CRTL(0x0) |
+		EC_CACHETHR_PQT(0x4FFF), MAC_CSR18);
+	writel(EC_FIFOTHR_FPTL(0x40) | EC_FIFOTHR_FRTL(0x10), MAC_CSR19);
+	writel(EC_FLOWCTRL_ENALL, MAC_CSR20);
 
 	/* Reset the phy */
 	//writel(readl(GPIO_COUTEN) | (0x1 << OWL_MAC_PHY_POWER) ,GPIO_COUTEN);
@@ -469,10 +473,13 @@ static int owl_mac_recv (struct eth_device *dev)
 	status = bdp->status;
 	if(!(status & RXBD_STAT_OWN)){
 		pkt_len = RXBD_STAT_FL(status);
+		if((status & RX_ERROR_CARED) || pkt_len <= ETH_CRC_LEN){
+			pkt_len = 0;
+		}else{
+			owl_dcache_invalidate((void *)bdp->buf_addr, pkt_len);
 
-		owl_dcache_invalidate((void *)bdp->buf_addr, pkt_len);
-
-		NetReceive((uchar *)bdp->buf_addr, pkt_len);
+			NetReceive((uchar *)bdp->buf_addr, pkt_len - ETH_CRC_LEN);
+		}
 		bdp->status = RXBD_STAT_OWN;
 
 		owl_dcache_flush(bdp, sizeof(*bdp));
